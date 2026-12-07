@@ -1,0 +1,29 @@
+# Shader Showcase (Unity 6 · URP)
+
+A playable gallery of 33 hand-written HLSL shaders inspired by techniques used in modern games, laid out on islands in a stylised ocean.
+
+**Open it:** Unity 6000.0.58f2 → open `Assets/Scenes/ShaderShowcase.unity` → press Play.
+
+| Controls | |
+|---|---|
+| Mouse drag / scroll | Orbit and zoom |
+| Tab / arrow keys | Next / previous exhibit |
+| 1–9 | Jump to exhibit |
+| 0 or Space | Overview |
+| T | Toggle guided tour (starts by itself after 12 s idle) |
+
+## Exhibits
+
+- **Centre & inner rings:** iridescent crystal, toon / cel shading, hologram, dissolve / burn, energy shield, molten lava, dimensional portal, wind grass, shell fur, refractive ice, black hole, liquid metal, volumetric fireball, topographic scanner, potion flask
+- **Islands:** deformable snow, desert sand, holographic foil, rain-soaked street, soap bubbles, wireframe build
+- **Outer islands:** water caustics, toon fire, glass & refraction, interior mapping, electric arcs, ink hatching
+- **Hell:** infernal summoning circle, heat haze, corruption
+- **Heaven:** heavenly clouds, god rays, divine marble & halo
+- **Environment:** stylised Gerstner ocean, procedural aurora night sky
+
+## Layout
+
+- `Assets/ShaderShowcase/Shaders/`: all shaders (plus `ShowcaseNoise.hlsl`, `ShowcaseShadow.hlsl`)
+- `Assets/ShaderShowcase/Scripts/`: camera, HUD and small runtime helpers
+- `Assets/ShaderShowcase/Editor/ShaderShowcaseBuilder.cs`: builds the whole scene procedurally (**Tools ▸ Shader Showcase ▸ Build Showcase Scene**)
+- `Assets/ShaderShowcase/Generated/`: meshes and materials produced by the builder
