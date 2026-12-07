@@ -53,7 +53,7 @@ namespace ShaderShowcase.EditorTools
             Mesh ringXY = SaveAsset(MeshGen.Torus(1.15f, 0.09f, 128, 24), MeshDir + "/PortalRing.asset");
             Mesh ringXZ = SaveAsset(MeshGen.Torus(1f, 0.03f, 128, 12, flat: true), MeshDir + "/ThinRing.asset");
             Mesh gem = SaveAsset(MeshGen.Gem(10, 0.85f, 0.45f, 1.25f, 1.45f), MeshDir + "/Gem.asset");
-            Mesh water = SaveAsset(MeshGen.Grid(100f, 200), MeshDir + "/WaterGrid.asset");
+            Mesh water = SaveAsset(MeshGen.Grid(200f, 330), MeshDir + "/WaterGrid.asset");
             Mesh cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             Mesh quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
 
@@ -119,7 +119,7 @@ namespace ShaderShowcase.EditorTools
                 float rad = 19.5f + (float)rand.NextDouble() * 14f;
                 float s = 0.8f + (float)rand.NextDouble() * 2.6f;
                 var pos = new Vector3(Mathf.Cos(ang) * rad, -0.6f + (float)rand.NextDouble() * 0.9f - s * 0.25f, Mathf.Sin(ang) * rad);
-                if (NearOuterRing(pos, s)) continue; // keep the outer islands and their camera spots clear
+                if (NearOuterRing(pos, s) || NearRing5(pos, s)) continue; // keep the outer islands and their camera spots clear
                 var rock = Spawn("Rock", sphere, mRock, rocks, pos, new Vector3(s * 1.4f, s * (0.6f + (float)rand.NextDouble() * 0.6f), s));
                 rock.transform.rotation = Quaternion.Euler(0, (float)rand.NextDouble() * 360f, (float)rand.NextDouble() * 20f);
             }
@@ -547,6 +547,7 @@ namespace ShaderShowcase.EditorTools
             BuildOuterRing(exhibitsRoot, ref order, cylinder, ringXZ, sphere, knot, cube, quad, mIsland, mToon, mToonTeal);
             BuildHell(exhibitsRoot, ref order, cylinder, sphere, gem, quad, ringXZ, mLava);
             BuildHeaven(exhibitsRoot, ref order, cylinder, sphere, ringXY);
+            BuildRing5(exhibitsRoot, ref order, cylinder, sphere, cube, quad, ringXZ, gem, knot, mIsland);
 
             // Ocean + sky as viewable "exhibits".
             {
@@ -579,10 +580,17 @@ namespace ShaderShowcase.EditorTools
             camData.requiresDepthTexture = true;
             camData.requiresColorTexture = true;
             var showcaseCam = camGo.AddComponent<ShowcaseCamera>();
-            showcaseCam.overviewDistance = 56f;
+            showcaseCam.overviewDistance = 66f;
             showcaseCam.overviewPitch = 28f;
             camGo.transform.position = new Vector3(-11f, 16f, -31f);
             camGo.transform.LookAt(new Vector3(0, 2.2f, 0));
+
+            // Underwater screen effect rides on the camera; it only draws below the sea.
+            {
+                var mUnder = SaveAsset(NewMat("ShaderShowcase/Underwater"), MatDir + "/Underwater.mat");
+                var uw = Spawn("Underwater Effect", quad, mUnder, camGo.transform, new Vector3(0, 0, 1f), Vector3.one);
+                uw.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
 
             var hud = new GameObject("Showcase HUD").AddComponent<ShowcaseHUD>();
             hud.showcaseCamera = showcaseCam;
@@ -1037,6 +1045,377 @@ namespace ShaderShowcase.EditorTools
                     5.2f, 10f);
                 ex.transform.rotation = rot;
             }
+        }
+
+        // ------------------------------------------------------------------ ring 5 (outermost)
+
+        const float Ring5Radius = 33f;
+        static readonly float[] Ring5Angles = { 285f, 165f, 45f, 345f }; // cloak, car paint, watercolour, cloud (picked for sun direction)
+        const float WaterfallAngle = 135f, WaterfallRadius = 37f;
+        static readonly Vector3 DiveSpot = new Vector3(16f, -3.0f, 0f);  // angle 0, under the sea
+
+        static Vector3 PolarXZ(float angleDeg, float r)
+        {
+            float a = angleDeg * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
+        }
+
+        static bool NearRing5(Vector3 pos, float size)
+        {
+            pos.y = 0f;
+            foreach (float a in Ring5Angles)
+            {
+                if (Vector3.Distance(pos, PolarXZ(a, Ring5Radius)) < 3.4f + size) return true;
+                if (Vector3.Distance(pos, PolarXZ(a, Ring5Radius + 6f)) < 3f + size) return true;
+            }
+            if (Vector3.Distance(pos, PolarXZ(WaterfallAngle, WaterfallRadius)) < 5.5f + size) return true;
+            if (Vector3.Distance(pos, PolarXZ(WaterfallAngle, WaterfallRadius + 9f)) < 3f + size) return true;
+            Vector3 dive = new Vector3(DiveSpot.x, 0f, DiveSpot.z);
+            if (Vector3.Distance(pos, dive) < 4.5f + size) return true;
+            if (Vector3.Distance(pos, dive + dive.normalized * 7f) < 3f + size) return true;
+            return false;
+        }
+
+        static Material ToonMat(string name, Color baseColor, Color shadow)
+        {
+            var m = SaveAsset(NewMat("ShaderShowcase/Toon"), MatDir + "/" + name + ".mat");
+            m.SetColor("_BaseColor", baseColor);
+            m.SetColor("_ShadowColor", shadow);
+            return m;
+        }
+
+        static Material WatercolorMat(string name, Color pigment, Color shadow)
+        {
+            var m = SaveAsset(NewMat("ShaderShowcase/Watercolor"), MatDir + "/" + name + ".mat");
+            m.SetColor("_Pigment", pigment);
+            m.SetColor("_ShadowPigment", shadow);
+            return m;
+        }
+
+        static void BuildRing5(Transform exhibitsRoot, ref int order, Mesh cylinder, Mesh sphere, Mesh cube, Mesh quad, Mesh ringXZ, Mesh gem, Mesh knot, Material mIsland)
+        {
+            const float top = 1.2f;
+            Mesh capsule = SaveAsset(MeshGen.Capsule(48, 32), MeshDir + "/Capsule.asset");
+
+            int ord = order;
+            var root = new GameObject("Outer Isles").transform;
+            root.SetParent(exhibitsRoot, false);
+
+            ShowcaseExhibit Island(int idx, string title, Color tint, float exHeight, string tech, string desc, float dist, float pitch)
+            {
+                Vector3 outward = PolarXZ(Ring5Angles[idx], 1f);
+                Vector3 basePos = outward * Ring5Radius;
+                Spawn($"Isle {idx + 1}", cylinder, mIsland, root, basePos + new Vector3(0, top - 3.1f, 0), new Vector3(4.2f, 6.2f, 4.2f));
+                Spawn($"Isle Trim {idx + 1}", ringXZ, Emissive(tint * 1.3f, $"IsleTrim{idx + 1}"), root, basePos + new Vector3(0, top, 0), new Vector3(2.12f, 1f, 2.12f));
+                var ex = MakeExhibit(exhibitsRoot, title, basePos + new Vector3(0, top + exHeight, 0), ord++, tech, desc, dist, pitch);
+                ex.transform.rotation = Quaternion.LookRotation(-outward);
+                return ex;
+            }
+
+            // ---------- Invisibility cloak ----------
+            {
+                const float exH = 1.0f;
+                var ex = Island(0, "Invisibility Cloak", new Color(0.4f, 1.6f, 1.3f), exH,
+                    "Opaque-texture refraction • hex-cell ripple • sweeping reveal front • glowing seams",
+                    "Where the suit is cloaked it simply redraws what is behind it, read from the opaque texture and bent by the surface normal plus a crawling hexagon ripple, with the colour channels split a little at the silhouette. A glitchy scan front sweeps up and down the body: below it is dark armour with glowing hex seams, above it the soldier vanishes. Stealth suits and cloaking devices in shooters.",
+                    4.6f, 8f);
+                Vector3 floor = new Vector3(0, -exH, 0);
+                var mCamo = SaveAsset(NewMat("ShaderShowcase/ActiveCamo"), MatDir + "/ActiveCamo.mat");
+                mCamo.SetFloat("_BaseY", top + 0.12f);
+                mCamo.SetFloat("_Height", 1.95f);
+                var mPlinth = SaveAsset(LitMat(new Color(0.1f, 0.1f, 0.12f), 0.6f, 0.7f), MatDir + "/CloakPlinth.mat");
+                Spawn("Cloak Plinth", cylinder, mPlinth, ex.transform, floor + new Vector3(0, 0.06f, 0), new Vector3(1.1f, 0.12f, 1.1f));
+
+                var body = new GameObject("Cloaked Soldier").transform;
+                body.SetParent(ex.transform, false);
+                body.localPosition = floor + new Vector3(0, 0.12f, 0);
+                AddSpinner(body.gameObject, new Vector3(0, 14f, 0), 0f);
+                Spawn("Leg L", capsule, mCamo, body, new Vector3(-0.13f, 0.45f, 0), new Vector3(0.2f, 0.45f, 0.2f));
+                Spawn("Leg R", capsule, mCamo, body, new Vector3(0.13f, 0.45f, 0), new Vector3(0.2f, 0.45f, 0.2f));
+                Spawn("Torso", capsule, mCamo, body, new Vector3(0, 1.22f, 0), new Vector3(0.5f, 0.4f, 0.32f));
+                Spawn("Head", sphere, mCamo, body, new Vector3(0, 1.78f, 0), new Vector3(0.28f, 0.32f, 0.3f));
+                var armL = Spawn("Arm L", capsule, mCamo, body, new Vector3(-0.34f, 1.12f, 0), new Vector3(0.14f, 0.38f, 0.14f));
+                armL.transform.localRotation = Quaternion.Euler(0, 0, -10f);
+                var armR = Spawn("Arm R", capsule, mCamo, body, new Vector3(0.34f, 1.12f, 0), new Vector3(0.14f, 0.38f, 0.14f));
+                armR.transform.localRotation = Quaternion.Euler(0, 0, 10f);
+
+                // Colourful backdrop so the refraction has something to show.
+                var backCols = new[]
+                {
+                    ToonMat("ToonCloakA", new Color(1f, 0.45f, 0.3f), new Color(0.45f, 0.12f, 0.2f)),
+                    ToonMat("ToonCloakB", new Color(1f, 0.85f, 0.3f), new Color(0.5f, 0.3f, 0.15f)),
+                    ToonMat("ToonCloakC", new Color(0.3f, 0.85f, 0.75f), new Color(0.1f, 0.25f, 0.4f)),
+                };
+                for (int k = 0; k < 7; k++)
+                {
+                    float a = Mathf.Lerp(-65f, 65f, k / 6f) * Mathf.Deg2Rad;
+                    float h = 1.6f + 0.45f * Mathf.Sin(k * 1.7f);
+                    var panel = Spawn("Backdrop Panel", cube, backCols[k % 3], ex.transform, floor + new Vector3(Mathf.Sin(a) * 1.45f, h * 0.5f, Mathf.Cos(a) * 1.45f), new Vector3(0.36f, h, 0.12f));
+                    panel.transform.localRotation = Quaternion.Euler(0, a * Mathf.Rad2Deg, 0);
+                }
+                AddLabel(ex.transform, "Invisibility Cloak", new Vector3(0, 1.75f, 0), Color.white, 0.03f);
+                AddPointLight(root, ex.transform.position + ex.transform.forward * -2.2f + new Vector3(0, 1f, 0), new Color(0.5f, 1f, 0.9f), 5f, 1.5f);
+            }
+
+            // ---------- Car paint ----------
+            {
+                const float exH = 0.55f;
+                var ex = Island(1, "Car Paint", new Color(1.2f, 0.4f, 1.6f), exH,
+                    "Colour-shift base • metallic flakes • clear coat • fresnel reflections",
+                    "Three layers like real automotive paint. The base coat shifts hue with viewing angle (purple face, teal flanks). Inside it, millions of tiny flakes are hashed in object space, each a little mirror with its own random tilt, so they glint as the car turns. On top a glossy clear coat adds a razor-sharp sun highlight and a fresnel reflection of the sky. Racing games and car configurators.",
+                    4.4f, 14f);
+                Vector3 floor = new Vector3(0, -exH, 0);
+                var mPaint = SaveAsset(NewMat("ShaderShowcase/CarPaint"), MatDir + "/CarPaint.mat");
+                var mPaintGold = SaveAsset(NewMat("ShaderShowcase/CarPaint"), MatDir + "/CarPaintSunset.mat");
+                mPaintGold.SetColor("_FaceColor", new Color(0.75f, 0.12f, 0.05f));
+                mPaintGold.SetColor("_FlopColor", new Color(0.85f, 0.55f, 0.05f));
+                mPaintGold.SetColor("_FlakeColor", new Color(1f, 0.9f, 0.6f));
+                var mTyre = SaveAsset(LitMat(new Color(0.05f, 0.05f, 0.06f), 0f, 0.35f), MatDir + "/Tyre.mat");
+                var mChrome = SaveAsset(LitMat(new Color(0.9f, 0.9f, 0.95f), 1f, 0.95f), MatDir + "/Chrome.mat");
+                var mGlassDark = SaveAsset(LitMat(new Color(0.03f, 0.04f, 0.07f), 0.3f, 0.95f), MatDir + "/CarWindow.mat");
+                var mTurntable = SaveAsset(LitMat(new Color(0.12f, 0.12f, 0.14f), 0.8f, 0.8f), MatDir + "/Turntable.mat");
+
+                var table = Spawn("Turntable", cylinder, mTurntable, ex.transform, floor + new Vector3(0, 0.06f, 0), new Vector3(2.5f, 0.12f, 2.5f));
+                var car = new GameObject("Toy Car").transform;
+                car.SetParent(ex.transform, false);
+                car.localPosition = floor + new Vector3(0, 0.12f, 0);
+                AddSpinner(car.gameObject, new Vector3(0, 18f, 0), 0f);
+                var bodyGo = Spawn("Car Body", capsule, mPaint, car, new Vector3(0, 0.36f, 0), new Vector3(0.42f, 0.88f, 0.78f));
+                bodyGo.transform.localRotation = Quaternion.Euler(0, 0, 90f);
+                Spawn("Car Cabin", sphere, mPaint, car, new Vector3(-0.12f, 0.56f, 0), new Vector3(0.95f, 0.46f, 0.66f));
+                Spawn("Car Windows", sphere, mGlassDark, car, new Vector3(-0.1f, 0.6f, 0), new Vector3(0.86f, 0.38f, 0.68f));
+                Spawn("Car Roof", sphere, mPaint, car, new Vector3(-0.14f, 0.66f, 0), new Vector3(0.7f, 0.22f, 0.6f));
+                foreach (var w in new[] { new Vector3(0.55f, 0.2f, 0.38f), new Vector3(-0.55f, 0.2f, 0.38f), new Vector3(0.55f, 0.2f, -0.38f), new Vector3(-0.55f, 0.2f, -0.38f) })
+                {
+                    var tyre = Spawn("Wheel", cylinder, mTyre, car, w, new Vector3(0.4f, 0.14f, 0.4f));
+                    tyre.transform.localRotation = Quaternion.Euler(90f, 0, 0);
+                    var hub = Spawn("Hub", cylinder, mChrome, car, w + new Vector3(0, 0, Mathf.Sign(w.z) * 0.02f), new Vector3(0.22f, 0.14f, 0.22f));
+                    hub.transform.localRotation = Quaternion.Euler(90f, 0, 0);
+                }
+                Spawn("Headlight L", sphere, Emissive(new Color(2.5f, 2.3f, 1.8f), "Headlight"), car, new Vector3(0.84f, 0.38f, 0.2f), Vector3.one * 0.09f);
+                Spawn("Headlight R", sphere, Emissive(new Color(2.5f, 2.3f, 1.8f), "Headlight"), car, new Vector3(0.84f, 0.38f, -0.2f), Vector3.one * 0.09f);
+
+                // Paint swatch sphere on a stand behind.
+                Spawn("Swatch Stand", cylinder, mChrome, ex.transform, floor + new Vector3(0.95f, 0.35f, 0.95f), new Vector3(0.06f, 0.7f, 0.06f));
+                var swatch = Spawn("Paint Swatch", sphere, mPaintGold, ex.transform, floor + new Vector3(0.95f, 0.95f, 0.95f), Vector3.one * 0.55f);
+                AddSpinner(swatch, new Vector3(0, 20f, 0), 0.04f);
+                AddLabel(ex.transform, "Car Paint", new Vector3(0, 1.6f, 0), Color.white, 0.03f);
+            }
+
+            // ---------- Watercolour still life ----------
+            {
+                const float exH = 0.6f;
+                var ex = Island(2, "Watercolour", new Color(1.3f, 0.8f, 0.9f), exH,
+                    "Stepped washes • wobbly wash edges • pigment pooling • granulation • paper",
+                    "Light is turned into a few flat washes of paint whose borders wobble with 3D noise. Pigment darkens where washes meet and at the silhouette, like paint drying at the edge of a puddle, shadows shift toward a cool second pigment, grain and screen-space paper texture break it up, and highlights are left as bare paper. No outlines. Storybook and painterly indie games.",
+                    4.4f, 16f);
+                Vector3 floor = new Vector3(0, -exH, 0);
+                Mesh paperDisc = SaveAsset(MeshGen.PolarTerrain(1.95f, 20, 96, (x, z) => 0f), MeshDir + "/WatercolorPaper.asset");
+                Mesh vase = SaveAsset(MeshGen.Lathe(t =>
+                {
+                    float r = 0.1f + 0.17f * Mathf.Sin(Mathf.PI * Mathf.Min(t * 1.35f, 1f)) + (t > 0.8f ? (t - 0.8f) * 0.45f : 0f);
+                    if (t < 0.03f) r *= t / 0.03f;
+                    if (t > 0.98f) r *= (1f - t) / 0.02f;
+                    return r;
+                }, 0.85f, 64, 48), MeshDir + "/Vase.asset");
+                Mesh pear = SaveAsset(MeshGen.Lathe(t => 0.16f * Mathf.Sin(Mathf.PI * Mathf.Pow(t, 0.62f)) + 0.03f * Mathf.Sin(Mathf.PI * t), 0.42f, 40, 40), MeshDir + "/Pear.asset");
+
+                var mPaper = WatercolorMat("WatercolorPaper", new Color(0.97f, 0.92f, 0.84f), new Color(0.8f, 0.78f, 0.9f));
+                mPaper.SetFloat("_EdgeWobble", 0.04f);
+                mPaper.SetFloat("_Pooling", 0.25f);
+                mPaper.SetFloat("_Granulation", 0.25f);
+                var mVase = WatercolorMat("WatercolorVase", new Color(0.2f, 0.45f, 0.85f), new Color(0.25f, 0.15f, 0.5f));
+                var mApple = WatercolorMat("WatercolorApple", new Color(0.9f, 0.2f, 0.18f), new Color(0.45f, 0.12f, 0.4f));
+                var mGreen = WatercolorMat("WatercolorGreen", new Color(0.45f, 0.75f, 0.25f), new Color(0.15f, 0.35f, 0.45f));
+                var mPear = WatercolorMat("WatercolorPear", new Color(0.95f, 0.75f, 0.2f), new Color(0.6f, 0.35f, 0.35f));
+                var mCloth = WatercolorMat("WatercolorCloth", new Color(0.85f, 0.55f, 0.75f), new Color(0.35f, 0.3f, 0.65f));
+                var mStem = WatercolorMat("WatercolorStem", new Color(0.45f, 0.3f, 0.15f), new Color(0.2f, 0.12f, 0.2f));
+
+                Spawn("Paper Disc", paperDisc, mPaper, ex.transform, floor + new Vector3(0, 0.01f, 0), Vector3.one);
+                var board = Spawn("Paper Backdrop", cube, mPaper, ex.transform, floor + new Vector3(0, 0.9f, 1.25f), new Vector3(2.6f, 1.8f, 0.08f));
+                board.transform.localRotation = Quaternion.Euler(-8f, 0, 0);
+                var cloth = Spawn("Cloth", sphere, mCloth, ex.transform, floor + new Vector3(0.1f, 0.0f, 0.15f), new Vector3(2.0f, 0.16f, 1.3f));
+                cloth.transform.localRotation = Quaternion.Euler(0, 20f, 0);
+                Spawn("Vase", vase, mVase, ex.transform, floor + new Vector3(-0.45f, 0.04f, 0.45f), Vector3.one);
+                Spawn("Apple", sphere, mApple, ex.transform, floor + new Vector3(0.2f, 0.17f, -0.1f), Vector3.one * 0.3f);
+                Spawn("Apple Stem", cylinder, mStem, ex.transform, floor + new Vector3(0.2f, 0.34f, -0.1f), new Vector3(0.025f, 0.08f, 0.025f));
+                Spawn("Green Apple", sphere, mGreen, ex.transform, floor + new Vector3(0.55f, 0.16f, 0.25f), Vector3.one * 0.28f);
+                Spawn("Pear", pear, mPear, ex.transform, floor + new Vector3(-0.05f, 0.04f, -0.45f), Vector3.one);
+                var leaf = Spawn("Leaf", sphere, mGreen, ex.transform, floor + new Vector3(0.28f, 0.33f, -0.1f), new Vector3(0.12f, 0.02f, 0.06f));
+                leaf.transform.localRotation = Quaternion.Euler(0, 30f, 25f);
+                AddLabel(ex.transform, "Watercolour", new Vector3(0, 2.0f, 0), Color.white, 0.03f);
+            }
+
+            // ---------- Volumetric cloud ----------
+            {
+                const float exH = 3.6f;
+                var ex = Island(3, "Volumetric Cloud", new Color(1.2f, 1.2f, 1.5f), exH,
+                    "Ray marching • Beer's law • light march self-shadowing • phase function silver lining",
+                    "A real 3D cloud inside an invisible box. Each pixel marches its view ray through a density field (a flattened blob eaten away by drifting 3D noise) and, at every step, takes a short march toward the sun to see how much cloud is in the way. Light is absorbed with Beer's law, a powder term darkens the sunlit edge of thick parts, and a Henyey-Greenstein phase function makes the rim blaze when the sun is behind it. Skies in open-world and flight games.",
+                    10f, -8f);
+                var mCloud = SaveAsset(NewMat("ShaderShowcase/VolumetricCloud"), MatDir + "/VolumetricCloud.mat");
+                var box = Spawn("Cloud Volume", cube, mCloud, ex.transform, Vector3.zero, new Vector3(6.5f, 3.2f, 6.5f));
+                box.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                Vector3 floor = new Vector3(0, -exH, 0);
+                var mVane = SaveAsset(LitMat(new Color(0.8f, 0.8f, 0.85f), 0.9f, 0.7f), MatDir + "/WeatherVane.mat");
+                Spawn("Mast", cylinder, mVane, ex.transform, floor + new Vector3(0.4f, 0.8f, 0.3f), new Vector3(0.06f, 1.6f, 0.06f));
+                var cups = Spawn("Anemometer", ringXZ, mVane, ex.transform, floor + new Vector3(0.4f, 1.62f, 0.3f), Vector3.one * 0.25f);
+                AddSpinner(cups, new Vector3(0, 220f, 0), 0f);
+                Spawn("Station", cube, ToonMat("ToonStation", new Color(0.95f, 0.95f, 1f), new Color(0.3f, 0.32f, 0.5f)), ex.transform, floor + new Vector3(-0.5f, 0.3f, 0.1f), new Vector3(0.8f, 0.6f, 0.7f));
+                AddLabel(ex.transform, "Volumetric Cloud", new Vector3(0, -exH + 2.4f, 0), Color.white, 0.03f);
+            }
+
+            // ---------- Waterfall ----------
+            {
+                Vector3 outward = PolarXZ(WaterfallAngle, 1f);
+                Vector3 C = outward * WaterfallRadius;
+                Quaternion rot = Quaternion.LookRotation(outward); // local +z points out, toward the viewer
+                const float cliffTop = 6f, cliffR = 3f;
+                var mCliff = SaveAsset(LitMat(new Color(0.24f, 0.2f, 0.2f), 0f, 0.2f), MatDir + "/Cliff.mat");
+                var mMoss = ToonMat("ToonMoss", new Color(0.35f, 0.7f, 0.3f), new Color(0.1f, 0.25f, 0.25f));
+                var wfRoot = new GameObject("Waterfall Cliff").transform;
+                wfRoot.SetParent(root, false);
+                Mesh pillar = SaveAsset(MeshGen.RockPillar(cliffR, cliffTop + 3f, 40, 72, 0.35f), MeshDir + "/CliffPillar.asset");
+                Spawn("Cliff", pillar, mCliff, wfRoot, C + new Vector3(0, -3f, 0), Vector3.one);
+                Spawn("Cliff Moss", sphere, mMoss, wfRoot, C + new Vector3(0, cliffTop - 0.05f, 0), new Vector3(cliffR * 2.1f, 0.5f, cliffR * 2.1f));
+                var rnd = new System.Random(21);
+                for (int k = 0; k < 9; k++)
+                {
+                    float a = (k / 9f) * Mathf.PI * 2f + 0.3f;
+                    if (Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, 0f)) < 35f) continue; // keep the fall's face clear
+                    Vector3 d = rot * new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a));
+                    float s = 0.7f + (float)rnd.NextDouble() * 0.8f;
+                    var b = Spawn("Cliff Boulder", sphere, mCliff, wfRoot, C + d * (cliffR + 0.1f) + new Vector3(0, -0.1f + (float)rnd.NextDouble() * 0.4f, 0), new Vector3(s * 1.4f, s * 0.8f, s));
+                    b.transform.rotation = Quaternion.Euler((float)rnd.NextDouble() * 30f, (float)rnd.NextDouble() * 360f, 0);
+                }
+
+                Mesh sheet = SaveAsset(MeshGen.WaterfallSheet(1.5f, cliffTop + 0.1f, 0.9f, 24, 64), MeshDir + "/WaterfallSheet.asset");
+                Mesh pool = SaveAsset(MeshGen.PolarTerrain(2.4f, 16, 96, (x, z) => 0f), MeshDir + "/WaterfallFoam.asset");
+                var mSheet = SaveAsset(NewMat("ShaderShowcase/Waterfall"), MatDir + "/Waterfall.mat");
+                var mFoam = SaveAsset(NewMat("ShaderShowcase/Waterfall"), MatDir + "/WaterfallFoam.mat");
+                mFoam.SetFloat("_Mode", 1f);
+                mFoam.SetFloat("_Radius", 2.4f);
+                var mSpray = SaveAsset(NewMat("ShaderShowcase/RainStreak"), MatDir + "/WaterfallSpray.mat");
+                mSpray.SetColor("_Color", new Color(0.9f, 0.95f, 1f, 0.5f));
+
+                Vector3 lip = C + outward * (cliffR - 0.15f) + new Vector3(0, cliffTop, 0);
+                var sheetGo = Spawn("Waterfall Sheet", sheet, mSheet, wfRoot, lip, Vector3.one);
+                sheetGo.transform.rotation = rot;
+                sheetGo.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                Vector3 impact = C + outward * (cliffR + 0.75f);
+                Spawn("Waterfall Foam", pool, mFoam, wfRoot, impact + new Vector3(0, 0.12f, 0), Vector3.one)
+                    .GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                AddSpray(wfRoot, impact + new Vector3(0, 0.15f, 0), mSpray);
+
+                var ex = MakeExhibit(exhibitsRoot, "Waterfall", C + outward * (cliffR + 0.6f) + new Vector3(0, 3f, 0), ord++,
+                    "Scrolling streak noise • accelerating flow • lip & impact foam • radial foam rings",
+                    "The falling sheet scrolls two layers of stretched noise downward at different speeds; the flow speeds up toward the bottom, so streaks lengthen and turn whiter. Foam boils at the lip and where it lands, the sides fray into ragged transparent edges, and the vertex shader ripples the sheet. At the base, rings of foam are pushed outward and break apart, with spray particles. Stylised adventure and platformer waterfalls.",
+                    10.5f, 6f);
+                ex.transform.rotation = Quaternion.LookRotation(-outward);
+                AddLabel(ex.transform, "Waterfall", new Vector3(0, 4.2f, 0), Color.white, 0.04f);
+            }
+
+            // ---------- Underwater dive ----------
+            {
+                var mCoralPink = ToonMat("ToonCoralPink", new Color(1f, 0.45f, 0.6f), new Color(0.4f, 0.1f, 0.35f));
+                var mCoralOrange = ToonMat("ToonCoralOrange", new Color(1f, 0.6f, 0.25f), new Color(0.45f, 0.2f, 0.2f));
+                var mCoralPurple = ToonMat("ToonCoralPurple", new Color(0.6f, 0.4f, 1f), new Color(0.2f, 0.12f, 0.4f));
+                var mKelp = ToonMat("ToonKelp", new Color(0.35f, 0.65f, 0.25f), new Color(0.08f, 0.22f, 0.2f));
+                var mBuoy = ToonMat("ToonBuoy", new Color(1f, 0.3f, 0.2f), new Color(0.45f, 0.1f, 0.15f));
+                Mesh kelp = SaveAsset(MeshGen.Lathe(t => 0.09f * (1f - t * 0.6f) + 0.035f * Mathf.Sin(t * 30f), 1f, 32, 8), MeshDir + "/Kelp.asset");
+                Mesh branch = SaveAsset(MeshGen.Lathe(t => 0.09f * (1f - t * 0.5f) * (t > 0.95f ? (1f - t) / 0.05f : 1f), 1f, 16, 16), MeshDir + "/CoralBranch.asset");
+
+                var dive = new GameObject("Dive Spot").transform;
+                dive.SetParent(root, false);
+                const float seabed = -4.5f;
+                Vector3 outward = new Vector3(DiveSpot.x, 0, DiveSpot.z).normalized;
+                Vector3 side = Vector3.Cross(Vector3.up, outward);
+                var rnd = new System.Random(5);
+                float R() => (float)rnd.NextDouble();
+
+                // Coral clusters.
+                for (int k = 0; k < 9; k++)
+                {
+                    Vector3 p = DiveSpot + side * Mathf.Lerp(-3.2f, 3.2f, k / 8f + (R() - 0.5f) * 0.1f) - outward * (0.5f + R() * 1.6f);
+                    p.y = seabed;
+                    var mat = (k % 3) switch { 0 => mCoralPink, 1 => mCoralOrange, _ => mCoralPurple };
+                    if (k % 2 == 0)
+                    {
+                        for (int b = 0; b < 5; b++)
+                        {
+                            var br = Spawn("Coral Branch", branch, mat, dive, p, new Vector3(1f, 0.7f + R() * 0.9f, 1f));
+                            br.transform.rotation = Quaternion.Euler(-25f + R() * 50f, R() * 360f, -25f + R() * 50f);
+                        }
+                    }
+                    else
+                    {
+                        float s = 0.6f + R() * 0.6f;
+                        Spawn("Brain Coral", sphere, mat, dive, p + new Vector3(0, s * 0.25f, 0), new Vector3(s, s * 0.7f, s));
+                        Spawn("Coral Gem", gem, mat, dive, p + side * 0.4f + new Vector3(0, 0.1f, 0), Vector3.one * 0.25f);
+                    }
+                }
+                // Kelp forest swaying.
+                for (int k = 0; k < 14; k++)
+                {
+                    Vector3 p = DiveSpot + side * (R() * 8f - 4f) - outward * (1.2f + R() * 3f);
+                    p.y = seabed;
+                    var kg = Spawn("Kelp", kelp, mKelp, dive, p, new Vector3(1f, 2.2f + R() * 1.6f, 1f));
+                    kg.transform.rotation = Quaternion.Euler(R() * 8f - 4f, R() * 360f, R() * 8f - 4f);
+                    var sp = kg.AddComponent<ShowcaseSpinner>();
+                    sp.swingAngle = 9f; sp.swingSpeed = 0.6f + R() * 0.4f; sp.bobHeight = 0f;
+                }
+                // Seabed rocks.
+                for (int k = 0; k < 6; k++)
+                {
+                    Vector3 p = DiveSpot + side * (R() * 7f - 3.5f) - outward * (R() * 2.5f) + new Vector3(0, 0, 0);
+                    p.y = seabed + 0.1f;
+                    float s = 0.5f + R() * 0.9f;
+                    Spawn("Seabed Rock", sphere, mIsland, dive, p, new Vector3(s * 1.3f, s * 0.6f, s));
+                }
+                // A buoy marks the spot from above.
+                var buoy = Spawn("Dive Buoy", sphere, mBuoy, dive, new Vector3(DiveSpot.x, 0.05f, DiveSpot.z) + outward * 0.5f, new Vector3(0.6f, 0.5f, 0.6f));
+                AddSpinner(buoy, Vector3.zero, 0.08f);
+                Spawn("Buoy Mast", cylinder, mBuoy, dive, new Vector3(DiveSpot.x, 0.55f, DiveSpot.z) + outward * 0.5f, new Vector3(0.05f, 0.6f, 0.05f));
+
+                var ex = MakeExhibit(exhibitsRoot, "Underwater", DiveSpot, ord++,
+                    "Full-screen effect • depth reconstruction • absorption fog • caustics • light shafts • Snell's window",
+                    "A quad stuck to the camera covers the screen whenever the camera is below the sea. It rebuilds each pixel's world position from the depth buffer, wobbles the image, absorbs red light first so distance fades to blue-green, projects animated caustics onto anything facing up, and gathers light shafts by marching along the view ray. Looking up, the surface is a bright, rippling Snell's window ringed by mirror-like total internal reflection. Diving sections in adventure games.",
+                    6.5f, 3f);
+                ex.transform.rotation = Quaternion.LookRotation(-outward);
+            }
+            order = ord;
+        }
+
+        static void AddSpray(Transform parent, Vector3 pos, Material mat)
+        {
+            var go = new GameObject("Spray");
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.Euler(-90f, 0f, 0f);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.duration = 1f;
+            main.loop = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 1.0f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 3.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.07f);
+            main.gravityModifier = 0.6f;
+            main.maxParticles = 600;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = ps.emission;
+            emission.rateOverTime = 160f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 40f;
+            shape.radius = 0.7f;
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.velocityScale = 0.05f;
+            renderer.lengthScale = 1.5f;
+            renderer.sharedMaterial = mat;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            main.playOnAwake = true;
         }
 
         static void AddEmbers(Transform parent, Vector3 localPos, Material mat)
@@ -1678,6 +2057,87 @@ namespace ShaderShowcase.EditorTools
             Strip(r, depth, r + lip, depth, d => Vector3.up); // lip
             Strip(r + lip, depth, r + lip, -0.02f, d => d);  // outer wall
             return Finish("Basin", v, n, uv, tris);
+        }
+
+        /// <summary>Falling water sheet: starts at the origin, arcs out along +z and drops to y = -height. uv.y runs down the fall.</summary>
+        public static Mesh WaterfallSheet(float width, float height, float throwOut, int segsX, int segsY)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
+            Vector3 P(float x01, float s)
+            {
+                float w = width * (1f + 0.3f * s);
+                float x = (x01 - 0.5f) * w;
+                float z = throwOut * (1f - Mathf.Pow(1f - s, 3f)) + 0.12f * Mathf.Cos((x01 - 0.5f) * Mathf.PI);
+                return new Vector3(x, -height * s, z);
+            }
+            for (int j = 0; j <= segsY; j++)
+            for (int i = 0; i <= segsX; i++)
+            {
+                float s = (float)j / segsY, x01 = (float)i / segsX;
+                Vector3 p = P(x01, s);
+                Vector3 ts = P(x01, Mathf.Min(s + 0.01f, 1f)) - P(x01, Mathf.Max(s - 0.01f, 0f));
+                Vector3 tx = P(Mathf.Min(x01 + 0.01f, 1f), s) - P(Mathf.Max(x01 - 0.01f, 0f), s);
+                Vector3 nn = Vector3.Cross(ts, tx).normalized;
+                if (nn.z < 0) nn = -nn;
+                v.Add(p); n.Add(nn); uv.Add(new Vector2(x01, s));
+            }
+            int row = segsX + 1;
+            for (int j = 0; j < segsY; j++)
+            for (int i = 0; i < segsX; i++)
+            {
+                int a = j * row + i, b = a + 1, c = a + row, d = c + 1;
+                tris.AddRange(new[] { a, c, b, b, c, d });
+            }
+            return Finish("WaterfallSheet", v, n, uv, tris);
+        }
+
+        /// <summary>Capsule (radius 0.5, height 2) centred on the origin, like Unity's primitive.</summary>
+        public static Mesh Capsule(int rings, int segs)
+        {
+            var m = Lathe(t =>
+            {
+                float y = t * 2f;
+                if (y < 0.5f) return Mathf.Sqrt(Mathf.Max(0f, 0.25f - (0.5f - y) * (0.5f - y)));
+                if (y > 1.5f) return Mathf.Sqrt(Mathf.Max(0f, 0.25f - (y - 1.5f) * (y - 1.5f)));
+                return 0.5f;
+            }, 2f, rings, segs);
+            var v = m.vertices;
+            for (int i = 0; i < v.Length; i++) v[i].y -= 1f;
+            m.vertices = v;
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            m.name = "Capsule";
+            return m;
+        }
+
+        /// <summary>Craggy cylinder of rock (base at y = 0) with Perlin bumps and ledges.</summary>
+        public static Mesh RockPillar(float radius, float height, int rings, int segs, float roughness)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
+            for (int j = 0; j <= rings; j++)
+            for (int s = 0; s <= segs; s++)
+            {
+                float t = (float)j / rings, a = (float)(s % segs) / segs * Mathf.PI * 2f;
+                float bump = Mathf.PerlinNoise(Mathf.Cos(a) * 2.2f + 5f, t * height * 0.35f + Mathf.Sin(a) * 2.2f) - 0.5f;
+                float ledge = Mathf.Round(t * height * 0.8f) * 0.06f % 0.18f;
+                float r = radius * (1f + bump * roughness * 2f) + ledge - (t > 0.97f ? (t - 0.97f) * 12f : 0f);
+                v.Add(new Vector3(Mathf.Cos(a) * r, t * height, Mathf.Sin(a) * r));
+                n.Add(new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)));
+                uv.Add(new Vector2((float)s / segs, t));
+            }
+            int row = segs + 1;
+            for (int j = 0; j < rings; j++)
+            for (int s = 0; s < segs; s++)
+            {
+                int a = j * row + s, b = a + 1, c = a + row, d = c + 1;
+                tris.AddRange(new[] { a, c, b, b, c, d });
+            }
+            int centre = v.Count;
+            v.Add(new Vector3(0, height, 0)); n.Add(Vector3.up); uv.Add(new Vector2(0.5f, 1f));
+            for (int s = 0; s < segs; s++) tris.AddRange(new[] { rings * row + s, centre, rings * row + s + 1 });
+            var m = Finish("RockPillar", v, n, uv, tris);
+            m.RecalculateNormals();
+            return m;
         }
 
         public static Mesh PaddedQuad()
