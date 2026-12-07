@@ -1,0 +1,4294 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-8364108461609903249
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -8.075152, y: 1.4, z: 30.136887}
+    yawFrom: 187.00002
+    yawTo: 151.80002
+    pitchFrom: 45
+    pitchTo: 38
+    distFrom: 8.059999
+    distTo: 5.704
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Infernal Summoning Circle
+    subtitle: "Procedural runes \u2022 star polygon \u2022 polar rings \u2022 heartbeat
+      pulse \u2022 fire wall"
+    counter: 28 / 41
+    accent: {r: 0.45, g: 1, b: 0.79210013, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-8124849365011247514
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -0.00000067752654, y: 1.4000001, z: 15.5}
+    yawFrom: 158
+    yawTo: 193.2
+    pitchFrom: 26
+    pitchTo: 35
+    distFrom: 7.7999997
+    distTo: 5.52
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Desert Sand
+    subtitle: "Wind ripples \u2022 contrast diffuse \u2022 ocean specular \u2022
+      grain glitter"
+    counter: 17 / 41
+    accent: {r: 0.45, g: 0.48519993, b: 1, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-7805213324230260913
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 7.500001, y: 0.3, z: -12.99038}
+    yawFrom: -8.000004
+    yawTo: -43.200005
+    pitchFrom: 21
+    pitchTo: 14
+    distFrom: 11.7
+    distTo: 8.28
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Stylized Ocean
+    subtitle: "Gerstner waves \u2022 depth colour \u2022 refraction \u2022 shoreline
+      & crest foam"
+    counter: 40 / 41
+    accent: {r: 0.5962999, g: 1, b: 0.45, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-7492911982429157040
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 0.00000007154928, y: 2.6, z: -6}
+    yawFrom: -22
+    yawTo: 13.2
+    pitchFrom: 4
+    pitchTo: 13
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Energy Shield
+    subtitle: "Hex lattice \u2022 depth intersection glow \u2022 impact ripples"
+    counter: 05 / 41
+    accent: {r: 0.9032002, g: 0.45, b: 1, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-7232193575324357389
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -16.263456, y: 2.15, z: 16.263456}
+    yawFrom: 157
+    yawTo: 121.8
+    pitchFrom: 17
+    pitchTo: 10
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Glass & Refraction
+    subtitle: "Opaque-texture refraction \u2022 dispersion \u2022 fresnel \u2022
+      frosted blur"
+    counter: 24 / 41
+    accent: {r: 1, g: 0.9549004, b: 0.45, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-6848706644808469569
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 16, y: -3, z: 0}
+    yawFrom: -112
+    yawTo: -76.8
+    pitchFrom: 10
+    pitchTo: 3
+    distFrom: 8.45
+    distTo: 5.98
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Underwater
+    subtitle: "Full-screen effect \u2022 depth reconstruction \u2022 absorption fog
+      \u2022 caustics \u2022 light shafts \u2022 Snell's window"
+    counter: 39 / 41
+    accent: {r: 0.8305994, g: 1, b: 0.45, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-6115381548139794158
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -21.778893, y: 11.2, z: -21.778885}
+    yawFrom: 67.000015
+    yawTo: 31.80001
+    pitchFrom: -2
+    pitchTo: 7
+    distFrom: 13.65
+    distTo: 9.66
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: God Rays
+    subtitle: "Fresnel-softened cones \u2022 depth soft intersection \u2022 drifting
+      dust motes"
+    counter: 32 / 41
+    accent: {r: 0.6292998, g: 0.45, b: 1, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-6027560993346301262
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -0.00000026226832, y: 3.2, z: 6}
+    yawFrom: 202
+    yawTo: 166.8
+    pitchFrom: 4
+    pitchTo: 13
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Toon / Cel Shading
+    subtitle: "Banded light ramp \u2022 hard specular \u2022 rim light \u2022 inverted-hull
+      outline"
+    counter: 02 / 41
+    accent: {r: 0.45, g: 0.6997001, b: 1, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-5609873189505107269
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -21.708183, y: 9.5, z: -21.708176}
+    yawFrom: 23.000011
+    yawTo: 58.200012
+    pitchFrom: 17
+    pitchTo: 10
+    distFrom: 6.7599993
+    distTo: 4.784
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Divine Marble & Halo
+    subtitle: "Veined marble \u2022 gold kintsugi cracks \u2022 travelling glow \u2022
+      flowing halo"
+    counter: 33 / 41
+    accent: {r: 0.8636002, g: 0.45, b: 1, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-5105938181599364385
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -5.9528365, y: 2.6, z: -22.216295}
+    yawFrom: 36.999996
+    yawTo: 1.7999947
+    pitchFrom: 2
+    pitchTo: 11
+    distFrom: 6.2400002
+    distTo: 4.4160004
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Electric Arcs
+    subtitle: "Pinned fbm bolts \u2022 strobe re-strikes \u2022 branches \u2022 additive
+      glow"
+    counter: 26 / 41
+    accent: {r: 0.57649976, g: 1, b: 0.45, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-4683835995420349646
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 13.423393, y: 1.3500001, z: 7.75}
+    yawFrom: -98.00001
+    yawTo: -133.20001
+    pitchFrom: 37
+    pitchTo: 30
+    distFrom: 7.7999997
+    distTo: 5.52
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Deformable Snow
+    subtitle: "Normal-based coverage \u2022 vertex thickness \u2022 persistent trail
+      texture \u2022 sparkle"
+    counter: 16 / 41
+    accent: {r: 0.45, g: 0.7194999, b: 1, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-4473598027421972453
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 0, y: 4.1, z: 0}
+    yawFrom: 178
+    yawTo: 213.2
+    pitchFrom: 13
+    pitchTo: 6
+    distFrom: 9.099999
+    distTo: 6.44
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Iridescent Crystal
+    subtitle: "Thin-film interference \u2022 env reflections \u2022 glints"
+    counter: 01 / 41
+    accent: {r: 0.45, g: 0.9340001, b: 1, a: 1}
+    fadeIn: 0.35
+    fadeOut: 0.12
+--- !u!114 &-3165507284788966584
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 0, y: 2.2, z: 0}
+    yawFrom: 20
+    yawTo: 75
+    pitchFrom: 18
+    pitchTo: 48
+    distFrom: 38
+    distTo: 95
+    fovFrom: 50
+    fovTo: 50
+    titleStyle: 1
+    title: THANKS FOR WATCHING
+    subtitle: github.com/gaurav51/shader-showcase
+    counter: 
+    accent: {r: 0.45, g: 0.85, b: 1, a: 1}
+    fadeIn: 0.3
+    fadeOut: 2
+--- !u!114 &-2947592135106093270
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 23.334524, y: 1.8000001, z: 23.334524}
+    yawFrom: -113
+    yawTo: -148.2
+    pitchFrom: 23
+    pitchTo: 16
+    distFrom: 5.72
+    distTo: 4.0480003
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Watercolour
+    subtitle: "Stepped washes \u2022 wobbly wash edges \u2022 pigment pooling \u2022
+      granulation \u2022 paper"
+    counter: 36 / 41
+    accent: {r: 1, g: 0.46650037, b: 0.45, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-2777895375783594314
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af5eba971382146688418267029dd788, type: 3}
+  m_Name: Camera & Titles
+  m_EditorClassIdentifier: 
+  m_Version: 3
+  m_AnimClip: {fileID: 0}
+  m_Locked: 0
+  m_Muted: 0
+  m_CustomPlayableFullTypename: 
+  m_Curves: {fileID: 0}
+  m_Parent: {fileID: 11400000}
+  m_Children: []
+  m_Clips:
+  - m_Version: 1
+    m_Start: 0
+    m_ClipIn: 0
+    m_Asset: {fileID: -2272547123163856805}
+    m_Duration: 7
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Intro
+  - m_Version: 1
+    m_Start: 7
+    m_ClipIn: 0
+    m_Asset: {fileID: -4473598027421972453}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Iridescent Crystal
+  - m_Version: 1
+    m_Start: 11
+    m_ClipIn: 0
+    m_Asset: {fileID: -6027560993346301262}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Toon / Cel Shading
+  - m_Version: 1
+    m_Start: 15
+    m_ClipIn: 0
+    m_Asset: {fileID: -1546573684902864448}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Hologram
+  - m_Version: 1
+    m_Start: 19
+    m_ClipIn: 0
+    m_Asset: {fileID: 6390054393439579715}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Dissolve / Burn
+  - m_Version: 1
+    m_Start: 23
+    m_ClipIn: 0
+    m_Asset: {fileID: -7492911982429157040}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Energy Shield
+  - m_Version: 1
+    m_Start: 27
+    m_ClipIn: 0
+    m_Asset: {fileID: 5299904237030322067}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Molten Lava
+  - m_Version: 1
+    m_Start: 31
+    m_ClipIn: 0
+    m_Asset: {fileID: 4326689211168400550}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Dimensional Portal
+  - m_Version: 1
+    m_Start: 35
+    m_ClipIn: 0
+    m_Asset: {fileID: 2240465105895122482}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Wind Grass
+  - m_Version: 1
+    m_Start: 39
+    m_ClipIn: 0
+    m_Asset: {fileID: -840500469949164769}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Shell Fur
+  - m_Version: 1
+    m_Start: 43
+    m_ClipIn: 0
+    m_Asset: {fileID: -1159149285740024209}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Refractive Ice
+  - m_Version: 1
+    m_Start: 47
+    m_ClipIn: 0
+    m_Asset: {fileID: 27577021960446946}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Black Hole
+  - m_Version: 1
+    m_Start: 51
+    m_ClipIn: 0
+    m_Asset: {fileID: -1221383807225831259}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Liquid Metal
+  - m_Version: 1
+    m_Start: 55
+    m_ClipIn: 0
+    m_Asset: {fileID: 1735827232181968013}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Volumetric Fireball
+  - m_Version: 1
+    m_Start: 59
+    m_ClipIn: 0
+    m_Asset: {fileID: -449773834809941052}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Topographic Scanner
+  - m_Version: 1
+    m_Start: 63
+    m_ClipIn: 0
+    m_Asset: {fileID: 1571448690024543397}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Potion Flask
+  - m_Version: 1
+    m_Start: 67
+    m_ClipIn: 0
+    m_Asset: {fileID: -4683835995420349646}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Deformable Snow
+  - m_Version: 1
+    m_Start: 71
+    m_ClipIn: 0
+    m_Asset: {fileID: -8124849365011247514}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Desert Sand
+  - m_Version: 1
+    m_Start: 75
+    m_ClipIn: 0
+    m_Asset: {fileID: 3851033379986584005}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Holographic Foil
+  - m_Version: 1
+    m_Start: 79
+    m_ClipIn: 0
+    m_Asset: {fileID: 2102019797417260000}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Rain-Soaked Street
+  - m_Version: 1
+    m_Start: 83
+    m_ClipIn: 0
+    m_Asset: {fileID: 5698325419834414245}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Soap Bubbles
+  - m_Version: 1
+    m_Start: 87
+    m_ClipIn: 0
+    m_Asset: {fileID: 1707145998918355009}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Wireframe Build
+  - m_Version: 1
+    m_Start: 91
+    m_ClipIn: 0
+    m_Asset: {fileID: 1710707793529669397}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Water Caustics
+  - m_Version: 1
+    m_Start: 95
+    m_ClipIn: 0
+    m_Asset: {fileID: 6276619584778548347}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Toon Fire
+  - m_Version: 1
+    m_Start: 99
+    m_ClipIn: 0
+    m_Asset: {fileID: -7232193575324357389}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Glass & Refraction
+  - m_Version: 1
+    m_Start: 103
+    m_ClipIn: 0
+    m_Asset: {fileID: 3100956393683206323}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Interior Mapping
+  - m_Version: 1
+    m_Start: 107
+    m_ClipIn: 0
+    m_Asset: {fileID: -5105938181599364385}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Electric Arcs
+  - m_Version: 1
+    m_Start: 111
+    m_ClipIn: 0
+    m_Asset: {fileID: -414489564184551778}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Ink Hatching
+  - m_Version: 1
+    m_Start: 115
+    m_ClipIn: 0
+    m_Asset: {fileID: -8364108461609903249}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Infernal Summoning Circle
+  - m_Version: 1
+    m_Start: 119
+    m_ClipIn: 0
+    m_Asset: {fileID: 6749892497726341917}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Heat Haze
+  - m_Version: 1
+    m_Start: 123
+    m_ClipIn: 0
+    m_Asset: {fileID: 2857992838337318907}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Corruption
+  - m_Version: 1
+    m_Start: 127
+    m_ClipIn: 0
+    m_Asset: {fileID: -2641733675504512682}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Heavenly Clouds
+  - m_Version: 1
+    m_Start: 131
+    m_ClipIn: 0
+    m_Asset: {fileID: -6115381548139794158}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: God Rays
+  - m_Version: 1
+    m_Start: 135
+    m_ClipIn: 0
+    m_Asset: {fileID: -5609873189505107269}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Divine Marble & Halo
+  - m_Version: 1
+    m_Start: 139
+    m_ClipIn: 0
+    m_Asset: {fileID: 6490839061188747872}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Invisibility Cloak
+  - m_Version: 1
+    m_Start: 143
+    m_ClipIn: 0
+    m_Asset: {fileID: 1525436584951756947}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Car Paint
+  - m_Version: 1
+    m_Start: 147
+    m_ClipIn: 0
+    m_Asset: {fileID: -2947592135106093270}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Watercolour
+  - m_Version: 1
+    m_Start: 151
+    m_ClipIn: 0
+    m_Asset: {fileID: 8950390659117484276}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Volumetric Cloud
+  - m_Version: 1
+    m_Start: 155
+    m_ClipIn: 0
+    m_Asset: {fileID: 4654235901761121729}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Waterfall
+  - m_Version: 1
+    m_Start: 159
+    m_ClipIn: 0
+    m_Asset: {fileID: -6848706644808469569}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Underwater
+  - m_Version: 1
+    m_Start: 163
+    m_ClipIn: 0
+    m_Asset: {fileID: -7805213324230260913}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Stylized Ocean
+  - m_Version: 1
+    m_Start: 167
+    m_ClipIn: 0
+    m_Asset: {fileID: 2086431792892593564}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Aurora Night Sky
+  - m_Version: 1
+    m_Start: 171
+    m_ClipIn: 0
+    m_Asset: {fileID: -3165507284788966584}
+    m_Duration: 8
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -2777895375783594314}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Outro
+  m_Markers:
+    m_Objects: []
+--- !u!114 &-2641733675504512682
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -22.768843, y: 7.4, z: -22.768835}
+    yawFrom: 23.000008
+    yawTo: 58.20001
+    pitchFrom: 11
+    pitchTo: 4
+    distFrom: 11.7
+    distTo: 8.28
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Heavenly Clouds
+    subtitle: "Noise-puffed spheres \u2022 soft two-tone wrap light \u2022 silver
+      lining \u2022 cool underside"
+    counter: 31 / 41
+    accent: {r: 0.45, g: 0.5049997, b: 1, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-2272547123163856805
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 0, y: 2.2, z: 0}
+    yawFrom: 150
+    yawTo: 215
+    pitchFrom: 42
+    pitchTo: 26
+    distFrom: 90
+    distTo: 58
+    fovFrom: 45
+    fovTo: 50
+    titleStyle: 1
+    title: SHADER SHOWCASE
+    subtitle: "41 hand-written HLSL shaders  \xB7  Unity 6  \xB7  URP"
+    counter: 
+    accent: {r: 0.45, g: 0.85, b: 1, a: 1}
+    fadeIn: 1.6
+    fadeOut: 0.25
+--- !u!114 &-1546573684902864448
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -5.196152, y: 3.2, z: 3.0000005}
+    yawFrom: 98.00001
+    yawTo: 133.20001
+    pitchFrom: 15
+    pitchTo: 8
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Hologram
+    subtitle: "Fresnel \u2022 world-space scanlines \u2022 flicker \u2022 vertex
+      glitch"
+    counter: 03 / 41
+    accent: {r: 0.45, g: 0.46539992, b: 1, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-1221383807225831259
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 3.6737628, y: 3.2, z: -8.869243}
+    yawFrom: -0.50001335
+    yawTo: -35.700012
+    pitchFrom: 15
+    pitchTo: 8
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Liquid Metal
+    subtitle: "Ray-marched SDF \u2022 smooth-min metaballs \u2022 reflections \u2022
+      depth output"
+    counter: 12 / 41
+    accent: {r: 0.5567, g: 1, b: 0.45, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-1159149285740024209
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -8.869244, y: 3.2, z: -3.6737611}
+    yawFrom: 89.5
+    yawTo: 54.3
+    pitchFrom: 15
+    pitchTo: 8
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Refractive Ice
+    subtitle: "Screen-space refraction \u2022 chromatic dispersion \u2022 parallax
+      cracks \u2022 frost"
+    counter: 10 / 41
+    accent: {r: 1, g: 0.97470015, b: 0.45, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-840500469949164769
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -8.869244, y: 3.2, z: 3.6737616}
+    yawFrom: 90.50001
+    yawTo: 125.700005
+    pitchFrom: 15
+    pitchTo: 8
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Shell Fur
+    subtitle: "28 stacked shells \u2022 tapered strands \u2022 gravity & ruffle \u2022
+      Kajiya-Kay highlight"
+    counter: 09 / 41
+    accent: {r: 1, g: 0.7404002, b: 0.45, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-449773834809941052
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 8.869245, y: 1.8499999, z: 3.67376}
+    yawFrom: -90.49999
+    yawTo: -125.69999
+    pitchFrom: 24
+    pitchTo: 33
+    distFrom: 7.1499996
+    distTo: 5.06
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Topographic Scanner
+    subtitle: "Expanding scan pulse \u2022 AA contour lines \u2022 survey grid \u2022
+      POI pings"
+    counter: 14 / 41
+    accent: {r: 0.45, g: 1, b: 0.81189984, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &-414489564184551778
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 16.263453, y: 2.1, z: -16.263458}
+    yawFrom: -66.99999
+    yawTo: -31.799992
+    pitchFrom: 21
+    pitchTo: 14
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Ink Hatching
+    subtitle: "Tonal hatch layers \u2022 screen-space pen lines \u2022 paper grain
+      \u2022 wobbly outline"
+    counter: 27 / 41
+    accent: {r: 0.45, g: 1, b: 0.55779976, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfda56da833e2384a9677cd3c976a436, type: 3}
+  m_Name: ShowcaseCinematic
+  m_EditorClassIdentifier: 
+  m_Version: 0
+  m_Tracks:
+  - {fileID: -2777895375783594314}
+  m_FixedDuration: 0
+  m_EditorSettings:
+    m_Framerate: 60
+    m_ScenePreview: 1
+  m_DurationMode: 0
+  m_MarkerTrack: {fileID: 0}
+--- !u!114 &27577021960446946
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -3.6737626, y: 3.6000001, z: -8.869244}
+    yawFrom: 0.50000954
+    yawTo: 35.70001
+    pitchFrom: 4
+    pitchTo: 13
+    distFrom: 7.7999997
+    distTo: 5.52
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Black Hole
+    subtitle: "Gravitational lensing \u2022 photon ring \u2022 Doppler-beamed accretion
+      disk"
+    counter: 11 / 41
+    accent: {r: 0.79099995, g: 1, b: 0.45, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &1525436584951756947
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -31.875551, y: 1.75, z: 8.541032}
+    yawFrom: 83.00001
+    yawTo: 118.200005
+    pitchFrom: 10
+    pitchTo: 19
+    distFrom: 5.72
+    distTo: 4.0480003
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Car Paint
+    subtitle: "Colour-shift base \u2022 metallic flakes \u2022 clear coat \u2022
+      fresnel reflections"
+    counter: 35 / 41
+    accent: {r: 1, g: 0.45, b: 0.66779995, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &1571448690024543397
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 3.6737597, y: 3.2, z: 8.869245}
+    yawFrom: -179.50002
+    yawTo: -144.30002
+    pitchFrom: 15
+    pitchTo: 8
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Potion Flask
+    subtitle: "World-space fill plane \u2022 slosh spring \u2022 back-face surface
+      \u2022 bubbles"
+    counter: 15 / 41
+    accent: {r: 0.45, g: 0.9537998, b: 1, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &1707145998918355009
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 13.423392, y: 2.6, z: -7.750003}
+    yawFrom: -81.999985
+    yawTo: -46.799988
+    pitchFrom: 15
+    pitchTo: 8
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Wireframe Build
+    subtitle: "Barycentric AA wires \u2022 rising scan plane \u2022 energy pulses"
+    counter: 21 / 41
+    accent: {r: 1, g: 0.45, b: 0.6479998, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &1710707793529669397
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 22.216293, y: 1.4, z: 5.952838}
+    yawFrom: -83
+    yawTo: -118.2
+    pitchFrom: 41
+    pitchTo: 34
+    distFrom: 7.2799997
+    distTo: 5.152
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Water Caustics
+    subtitle: "Animated Voronoi caustics \u2022 sun-projected \u2022 RGB dispersion
+      \u2022 refraction"
+    counter: 22 / 41
+    accent: {r: 1, g: 0.48629972, b: 0.45, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &1735827232181968013
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 8.869245, y: 3.2, z: -3.6737611}
+    yawFrom: -89.5
+    yawTo: -54.3
+    pitchFrom: 15
+    pitchTo: 8
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Volumetric Fireball
+    subtitle: "Ray-marched density \u2022 emission/absorption \u2022 black-body colour"
+    counter: 13 / 41
+    accent: {r: 0.45, g: 1, b: 0.57759994, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &2086431792892593564
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 0, y: 7, z: 0}
+    yawFrom: 1778
+    yawTo: 1813.2
+    pitchFrom: -18.583197
+    pitchTo: -17
+    distFrom: 18.199999
+    distTo: 12.88
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Aurora Night Sky
+    subtitle: "Procedural skybox \u2022 stars \u2022 ray-marched aurora curtains"
+    counter: 41 / 41
+    accent: {r: 0.45, g: 1, b: 0.5380004, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &2102019797417260000
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -13.423393, y: 1.45, z: -7.7499995}
+    yawFrom: 38.000004
+    yawTo: 73.200005
+    pitchFrom: 37
+    pitchTo: 30
+    distFrom: 7.7999997
+    distTo: 5.52
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Rain-Soaked Street
+    subtitle: "Voronoi cobbles \u2022 wetness & puddles \u2022 raindrop ripples \u2022
+      reflections"
+    counter: 19 / 41
+    accent: {r: 0.8834001, g: 0.45, b: 1, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &2240465105895122482
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -3.6737607, y: 2.05, z: 8.869245}
+    yawFrom: 179.50002
+    yawTo: 144.30002
+    pitchFrom: 24
+    pitchTo: 33
+    distFrom: 7.1499996
+    distTo: 5.06
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Wind Grass
+    subtitle: "Per-blade vertex wind \u2022 rolling gusts \u2022 interactive bending
+      \u2022 back-lit blades"
+    counter: 08 / 41
+    accent: {r: 1, g: 0.5060999, b: 0.45, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &2857992838337318907
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -10.553743, y: 2.4, z: 28.955112}
+    yawFrom: 181.97389
+    yawTo: 146.7739
+    pitchFrom: 15
+    pitchTo: 8
+    distFrom: 7.02
+    distTo: 4.9680004
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Corruption
+    subtitle: "Height + noise spread field \u2022 pulsing Voronoi veins \u2022 vertex
+      bulge \u2022 burning front"
+    counter: 30 / 41
+    accent: {r: 0.45, g: 0.7393, b: 1, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &3100956393683206323
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -22.216293, y: 2.8500001, z: -5.952839}
+    yawFrom: 53
+    yawTo: 88.2
+    pitchFrom: 13
+    pitchTo: 6
+    distFrom: 9.75
+    distTo: 6.9
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Interior Mapping
+    subtitle: "Ray-traced fake rooms \u2022 per-room randomness \u2022 curtains \u2022
+      glass fresnel"
+    counter: 25 / 41
+    accent: {r: 0.8108001, g: 1, b: 0.45, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &3851033379986584005
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -13.423393, y: 2.6, z: 7.750001}
+    yawFrom: 142
+    yawTo: 106.80001
+    pitchFrom: 15
+    pitchTo: 8
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Holographic Foil
+    subtitle: "Diffraction rainbow \u2022 star-field foil pattern \u2022 tilt glare
+      \u2022 gold frame"
+    counter: 18 / 41
+    accent: {r: 0.6491, g: 0.45, b: 1, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &4326689211168400550
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 5.196152, y: 3.2, z: 3.0000005}
+    yawFrom: -142
+    yawTo: -106.80001
+    pitchFrom: 15
+    pitchTo: 8
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Dimensional Portal
+    subtitle: "Polar vortex \u2022 seamless 3D noise \u2022 fake tunnel depth"
+    counter: 07 / 41
+    accent: {r: 1, g: 0.45, b: 0.6282002, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &4654235901761121729
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -28.708534, y: 3, z: 28.708534}
+    yawFrom: 157
+    yawTo: 121.8
+    pitchFrom: 2
+    pitchTo: 11
+    distFrom: 13.65
+    distTo: 9.66
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Waterfall
+    subtitle: "Scrolling streak noise \u2022 accelerating flow \u2022 lip & impact
+      foam \u2022 radial foam rings"
+    counter: 38 / 41
+    accent: {r: 1, g: 0.93510026, b: 0.45, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &5299904237030322067
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 5.1961517, y: 3.2, z: -3.000001}
+    yawFrom: -37.99999
+    yawTo: -73.19999
+    pitchFrom: 15
+    pitchTo: 8
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Molten Lava
+    subtitle: "Voronoi crust \u2022 domain-warped flow \u2022 vertex displacement"
+    counter: 06 / 41
+    accent: {r: 1, g: 0.45, b: 0.8625, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &5698325419834414245
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 0.00000018483566, y: 2.6, z: -15.5}
+    yawFrom: 22
+    yawTo: -13.200001
+    pitchFrom: 4
+    pitchTo: 13
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Soap Bubbles
+    subtitle: "Thin-film interference \u2022 gravity drain \u2022 fresnel transparency
+      \u2022 wobble"
+    counter: 20 / 41
+    accent: {r: 1, g: 0.45, b: 0.8822996, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &6276619584778548347
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 5.952839, y: 1.75, z: 22.216293}
+    yawFrom: -187
+    yawTo: -151.8
+    pitchFrom: 10
+    pitchTo: 19
+    distFrom: 5.9799995
+    distTo: 4.232
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Toon Fire
+    subtitle: "Noise-eroded alpha clip \u2022 hard colour bands \u2022 vertex sway
+      \u2022 HDR"
+    counter: 23 / 41
+    accent: {r: 1, g: 0.72060007, b: 0.45, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &6390054393439579715
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -5.196152, y: 3.2, z: -2.9999998}
+    yawFrom: 82
+    yawTo: 46.800003
+    pitchFrom: 15
+    pitchTo: 8
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Dissolve / Burn
+    subtitle: "3D noise clip \u2022 ember edge \u2022 upward sweep \u2022 dissolving
+      shadows"
+    counter: 04 / 41
+    accent: {r: 0.66889983, g: 0.45, b: 1, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &6490839061188747872
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 8.541027, y: 2.2, z: -31.875551}
+    yawFrom: 7.000001
+    yawTo: -28.199999
+    pitchFrom: 15
+    pitchTo: 8
+    distFrom: 5.9799995
+    distTo: 4.232
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Invisibility Cloak
+    subtitle: "Opaque-texture refraction \u2022 hex-cell ripple \u2022 sweeping reveal
+      front \u2022 glowing seams"
+    counter: 34 / 41
+    accent: {r: 1, g: 0.45, b: 0.9020995, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &6749892497726341917
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: -5.337743, y: 2.1, z: 30.352734}
+    yawFrom: 148.02611
+    yawTo: 183.2261
+    pitchFrom: 2
+    pitchTo: 11
+    distFrom: 6.5
+    distTo: 4.6
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Heat Haze
+    subtitle: "Opaque-texture distortion \u2022 noise-gradient offsets \u2022 edge-faded
+      billboard"
+    counter: 29 / 41
+    accent: {r: 0.45, g: 0.97359955, b: 1, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12
+--- !u!114 &8950390659117484276
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a752108f9f147048bc73d87c4bebbe, type: 3}
+  m_Name: ShowcaseShotClip
+  m_EditorClassIdentifier: 
+  template:
+    pivot: {x: 31.87555, y: 4.8, z: -8.541037}
+    yawFrom: -96.999985
+    yawTo: -61.799984
+    pitchFrom: -1
+    pitchTo: -8
+    distFrom: 13
+    distTo: 9.2
+    fovFrom: 50
+    fovTo: 46
+    titleStyle: 0
+    title: Volumetric Cloud
+    subtitle: "Ray marching \u2022 Beer's law \u2022 light march self-shadowing \u2022
+      phase function silver lining"
+    counter: 37 / 41
+    accent: {r: 1, g: 0.7007999, b: 0.45, a: 1}
+    fadeIn: 0.12
+    fadeOut: 0.12

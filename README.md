@@ -15,6 +15,10 @@ A playable gallery of 39 hand-written HLSL shaders inspired by techniques used i
 
 **Open it:** Unity 6000.0.58f2 → open `Assets/Scenes/ShaderShowcase.unity` → press Play.
 
+**Cinematic:** open `Assets/Scenes/ShaderShowcaseCinematic.unity` → press Play for a 3-minute Timeline fly-through of every shader with title cards (letterboxed, loops). Scrub or re-time shots in **Window ▸ Sequencing ▸ Timeline**; each clip on the *Camera & Titles* track has editable pivot, yaw/pitch/distance moves, FOV and title text. Rebuild it with **Tools ▸ Shader Showcase ▸ Build Cinematic Timeline Scene**.
+
+![Cinematic](Screenshots/cinematic.png)
+
 | Controls | |
 |---|---|
 | Mouse drag / scroll | Orbit and zoom |
@@ -39,4 +43,5 @@ A playable gallery of 39 hand-written HLSL shaders inspired by techniques used i
 - `Assets/ShaderShowcase/Shaders/`: all shaders (plus `ShowcaseNoise.hlsl`, `ShowcaseShadow.hlsl`)
 - `Assets/ShaderShowcase/Scripts/`: camera, HUD and small runtime helpers
 - `Assets/ShaderShowcase/Editor/ShaderShowcaseBuilder.cs`: builds the whole scene procedurally (**Tools ▸ Shader Showcase ▸ Build Showcase Scene**)
+- `Assets/ShaderShowcase/Editor/ShowcaseCinematicBuilder.cs`: builds the cinematic scene and its Timeline (custom shot track: `ShowcaseShotTrack`, `ShowcaseShotClip`, `ShowcaseCinematicRig`)
 - `Assets/ShaderShowcase/Generated/`: meshes and materials produced by the builder
