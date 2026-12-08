@@ -1,6 +1,6 @@
 # Shader Showcase (Unity 6 · URP)
 
-A playable gallery of 39 hand-written HLSL shaders inspired by techniques used in modern games, laid out on islands in a stylised ocean.
+A playable gallery of 45 hand-written HLSL shaders inspired by techniques used in modern games, laid out on islands in a stylised ocean.
 
 ![Overview](Screenshots/overview.png)
 
@@ -12,10 +12,12 @@ A playable gallery of 39 hand-written HLSL shaders inspired by techniques used i
 | ![Iridescent crystal](Screenshots/iridescent-crystal.png) | ![Summoning circle](Screenshots/infernal-summoning-circle.png) | ![Divine marble & halo](Screenshots/divine-marble-halo.png) |
 | ![Underwater](Screenshots/underwater.png) | ![Volumetric cloud](Screenshots/volumetric-cloud.png) | ![Waterfall](Screenshots/waterfall.png) |
 | ![Invisibility cloak](Screenshots/invisibility-cloak.png) | ![Car paint](Screenshots/car-paint.png) | ![Watercolour](Screenshots/watercolour.png) |
+| ![Ghosts](Screenshots/ghosts.png) | ![Jack-o'-lanterns](Screenshots/jack-o-lanterns.png) | ![Spectral fog](Screenshots/spectral-fog.png) |
+| ![Neon sign](Screenshots/neon-sign.png) | ![PS1 retro](Screenshots/ps1-retro.png) | ![Waving flag](Screenshots/waving-flag.png) |
 
 **Open it:** Unity 6000.0.58f2 → open `Assets/Scenes/ShaderShowcase.unity` → press Play.
 
-**Cinematic:** open `Assets/Scenes/ShaderShowcaseCinematic.unity` → press Play for a 3-minute Timeline fly-through of every shader with title cards (letterboxed, loops). Scrub or re-time shots in **Window ▸ Sequencing ▸ Timeline**; each clip on the *Camera & Titles* track has editable pivot, yaw/pitch/distance moves, FOV and title text. Rebuild it with **Tools ▸ Shader Showcase ▸ Build Cinematic Timeline Scene**.
+**Cinematic:** open `Assets/Scenes/ShaderShowcaseCinematic.unity` → press Play for a 3½-minute Timeline fly-through of every shader with title cards (letterboxed, loops). Scrub or re-time shots in **Window ▸ Sequencing ▸ Timeline**; each clip on the *Camera & Titles* track has editable pivot, yaw/pitch/distance moves, FOV and title text. Rebuild it with **Tools ▸ Shader Showcase ▸ Build Cinematic Timeline Scene**.
 
 ![Cinematic](Screenshots/cinematic.png)
 
@@ -35,6 +37,8 @@ A playable gallery of 39 hand-written HLSL shaders inspired by techniques used i
 - **Hell:** infernal summoning circle, heat haze, corruption
 - **Heaven:** heavenly clouds, god rays, divine marble & halo
 - **Far isles:** invisibility cloak (active camo), car paint, watercolour, ray-marched volumetric cloud, waterfall
+- **Haunted isle:** ghosts, jack-o'-lanterns, spectral ground fog
+- **Night isles:** neon sign, PS1 retro (vertex snapping, affine textures, dither), waving flag
 - **Under the sea:** full-screen underwater effect (dive at the red buoy): absorption fog, caustics, light shafts, Snell's window
 - **Environment:** stylised Gerstner ocean, procedural aurora night sky
 

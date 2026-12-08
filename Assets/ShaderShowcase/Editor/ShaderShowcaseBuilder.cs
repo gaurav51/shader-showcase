@@ -119,7 +119,7 @@ namespace ShaderShowcase.EditorTools
                 float rad = 19.5f + (float)rand.NextDouble() * 14f;
                 float s = 0.8f + (float)rand.NextDouble() * 2.6f;
                 var pos = new Vector3(Mathf.Cos(ang) * rad, -0.6f + (float)rand.NextDouble() * 0.9f - s * 0.25f, Mathf.Sin(ang) * rad);
-                if (NearOuterRing(pos, s) || NearRing5(pos, s)) continue; // keep the outer islands and their camera spots clear
+                if (NearOuterRing(pos, s) || NearRing5(pos, s) || NearRing6(pos, s)) continue; // keep the outer islands and their camera spots clear
                 var rock = Spawn("Rock", sphere, mRock, rocks, pos, new Vector3(s * 1.4f, s * (0.6f + (float)rand.NextDouble() * 0.6f), s));
                 rock.transform.rotation = Quaternion.Euler(0, (float)rand.NextDouble() * 360f, (float)rand.NextDouble() * 20f);
             }
@@ -548,6 +548,7 @@ namespace ShaderShowcase.EditorTools
             BuildHell(exhibitsRoot, ref order, cylinder, sphere, gem, quad, ringXZ, mLava);
             BuildHeaven(exhibitsRoot, ref order, cylinder, sphere, ringXY);
             BuildRing5(exhibitsRoot, ref order, cylinder, sphere, cube, quad, ringXZ, gem, knot, mIsland);
+            BuildRing6(exhibitsRoot, ref order, cylinder, sphere, cube, ringXZ, knot, mIsland);
 
             // Ocean + sky as viewable "exhibits".
             {
@@ -580,7 +581,7 @@ namespace ShaderShowcase.EditorTools
             camData.requiresDepthTexture = true;
             camData.requiresColorTexture = true;
             var showcaseCam = camGo.AddComponent<ShowcaseCamera>();
-            showcaseCam.overviewDistance = 66f;
+            showcaseCam.overviewDistance = 72f;
             showcaseCam.overviewPitch = 28f;
             camGo.transform.position = new Vector3(-11f, 16f, -31f);
             camGo.transform.LookAt(new Vector3(0, 2.2f, 0));
@@ -1386,6 +1387,320 @@ namespace ShaderShowcase.EditorTools
             order = ord;
         }
 
+        // ------------------------------------------------------------------ ring 6: haunted isle + neon, retro, flag
+
+        const float HauntedAngle = 255f, HauntedRadius = 37f;
+        const float Ring6Radius = 35f;
+        static readonly float[] Ring6Angles = { 15f, 75f, 195f }; // neon sign, PSX retro, waving flag
+
+        static bool NearRing6(Vector3 pos, float size)
+        {
+            pos.y = 0f;
+            if (Vector3.Distance(pos, PolarXZ(HauntedAngle, HauntedRadius)) < 6f + size) return true;
+            if (Vector3.Distance(pos, PolarXZ(HauntedAngle, HauntedRadius + 8f)) < 3f + size) return true;
+            foreach (float a in Ring6Angles)
+            {
+                if (Vector3.Distance(pos, PolarXZ(a, Ring6Radius)) < 3.4f + size) return true;
+                if (Vector3.Distance(pos, PolarXZ(a, Ring6Radius + 6f)) < 3f + size) return true;
+            }
+            return false;
+        }
+
+        static void AddFlicker(GameObject lightOwner, float speed, float amount)
+        {
+            var light = lightOwner.GetComponentInChildren<Light>();
+            if (light == null) return;
+            var f = light.gameObject.AddComponent<ShowcaseLightFlicker>();
+            f.mode = ShowcaseLightFlicker.Mode.Fire;
+            f.speed = speed;
+            f.amount = amount;
+        }
+
+        static void BuildRing6(Transform exhibitsRoot, ref int order, Mesh cylinder, Mesh sphere, Mesh cube, Mesh ringXZ, Mesh knot, Material mIsland)
+        {
+            int ord = order;
+            var root = new GameObject("Haunted & Far Isles").transform;
+            root.SetParent(exhibitsRoot, false);
+
+            // ================= Haunted isle =================
+            {
+                const float top = 1.0f;
+                Vector3 outward = PolarXZ(HauntedAngle, 1f);
+                Vector3 C = outward * HauntedRadius;
+                Quaternion rot = Quaternion.LookRotation(-outward);
+                Vector3 W(float x, float y, float z) => C + rot * new Vector3(x, y, z);
+
+                var mGround = SaveAsset(LitMat(new Color(0.07f, 0.09f, 0.07f), 0f, 0.2f), MatDir + "/HauntedGround.mat");
+                var mGrave = SaveAsset(LitMat(new Color(0.34f, 0.35f, 0.38f), 0f, 0.15f), MatDir + "/Gravestone.mat");
+                var mBark = SaveAsset(LitMat(new Color(0.09f, 0.07f, 0.07f), 0f, 0.15f), MatDir + "/DeadBark.mat");
+                var mStem = ToonMat("ToonPumpkinStem", new Color(0.35f, 0.45f, 0.15f), new Color(0.1f, 0.15f, 0.08f));
+                var mGhost = SaveAsset(NewMat("ShaderShowcase/Ghost"), MatDir + "/Ghost.mat");
+                var mGhostSmall = SaveAsset(NewMat("ShaderShowcase/Ghost"), MatDir + "/GhostViolet.mat");
+                mGhostSmall.SetColor("_GlowColor", new Color(1.1f, 0.6f, 1.8f));
+                mGhostSmall.SetColor("_BodyColor", new Color(0.9f, 0.75f, 1f));
+
+                var hauntRoot = new GameObject("Haunted Isle").transform;
+                hauntRoot.SetParent(root, false);
+                Spawn("Haunted Island", cylinder, mGround, hauntRoot, new Vector3(C.x, top - 3.1f, C.z), new Vector3(9f, 6.2f, 9f));
+                Spawn("Haunted Trim", ringXZ, Emissive(new Color(0.3f, 1.4f, 0.8f), "HauntedTrim"), hauntRoot, new Vector3(C.x, top, C.z), new Vector3(4.52f, 1f, 4.52f));
+
+                // Gravestones and crosses around the back half.
+                var rnd = new System.Random(13);
+                float R() => (float)rnd.NextDouble();
+                for (int k = 0; k < 8; k++)
+                {
+                    float a = Mathf.Lerp(-80f, 80f, k / 7f) * Mathf.Deg2Rad;
+                    float rad = 2.3f + (k % 2) * 1.0f + R() * 0.3f;
+                    Vector3 p = W(Mathf.Sin(a) * rad, top, Mathf.Cos(a) * rad);
+                    var g = new GameObject("Grave").transform;
+                    g.SetParent(hauntRoot, false);
+                    g.position = p;
+                    g.rotation = rot * Quaternion.Euler(R() * 14f - 7f, a * Mathf.Rad2Deg + R() * 20f - 10f, R() * 14f - 7f);
+                    if (k % 3 == 2)
+                    {
+                        Spawn("Cross Post", cube, mGrave, g, new Vector3(0, 0.45f, 0), new Vector3(0.1f, 0.9f, 0.1f));
+                        Spawn("Cross Arm", cube, mGrave, g, new Vector3(0, 0.62f, 0), new Vector3(0.45f, 0.1f, 0.1f));
+                    }
+                    else
+                    {
+                        float hgt = 0.5f + R() * 0.25f;
+                        Spawn("Headstone", cube, mGrave, g, new Vector3(0, hgt * 0.5f, 0), new Vector3(0.5f, hgt, 0.12f));
+                        var cap = Spawn("Headstone Top", cylinder, mGrave, g, new Vector3(0, hgt, 0), new Vector3(0.5f, 0.12f, 0.5f));
+                        cap.transform.localRotation = Quaternion.Euler(90f, 0, 0);
+                        Spawn("Grave Mound", sphere, mGround, g, new Vector3(0, 0, -0.45f), new Vector3(0.55f, 0.18f, 0.9f));
+                    }
+                }
+                // Dead tree.
+                Mesh trunk = SaveAsset(MeshGen.Lathe(t => Mathf.Lerp(0.2f, 0.03f, Mathf.Pow(t, 0.8f)) * (t > 0.98f ? (1f - t) / 0.02f : 1f), 2.8f, 24, 16), MeshDir + "/DeadTrunk.asset");
+                Mesh twig = SaveAsset(MeshGen.Lathe(t => Mathf.Lerp(0.06f, 0.01f, t), 1f, 8, 8), MeshDir + "/DeadTwig.asset");
+                Vector3 treePos = W(2.4f, top, 1.6f);
+                var tree = Spawn("Dead Tree", trunk, mBark, hauntRoot, treePos, Vector3.one);
+                tree.transform.rotation = Quaternion.Euler(0, 0, -6f);
+                for (int k = 0; k < 6; k++)
+                {
+                    var br = Spawn("Branch", twig, mBark, hauntRoot, treePos + new Vector3(0, 1.1f + k * 0.28f, 0), new Vector3(1f, 0.6f + R() * 0.6f, 1f));
+                    br.transform.rotation = Quaternion.Euler(0, k * 137f, 0) * Quaternion.Euler(0, 0, 45f + R() * 25f);
+                }
+                // Fence posts along the rim.
+                for (int k = 0; k < 15; k++)
+                {
+                    float a = Mathf.Lerp(-110f, 110f, k / 14f) * Mathf.Deg2Rad;
+                    var post = Spawn("Fence Post", cube, mBark, hauntRoot, W(Mathf.Sin(a) * 4.15f, top + 0.35f, Mathf.Cos(a) * 4.15f), new Vector3(0.07f, 0.7f + R() * 0.15f, 0.07f));
+                    post.transform.rotation = rot * Quaternion.Euler(R() * 10f - 5f, a * Mathf.Rad2Deg, R() * 10f - 5f);
+                }
+
+                // Ghosts.
+                Mesh ghostMesh = SaveAsset(MeshGen.Lathe(t =>
+                {
+                    if (t > 0.62f) return 0.36f * Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow((t - 0.62f) / 0.38f, 2f)));
+                    return 0.36f + 0.07f * Mathf.Pow(1f - t / 0.62f, 2f);
+                }, 1.4f, 64, 48), MeshDir + "/Ghost.asset");
+                var ghost = Spawn("Ghost", ghostMesh, mGhost, hauntRoot, W(0f, top + 0.55f, 0.3f), Vector3.one);
+                ghost.transform.rotation = rot;
+                ghost.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                var gs = ghost.AddComponent<ShowcaseSpinner>(); gs.swingAngle = 12f; gs.swingSpeed = 0.5f; gs.bobHeight = 0.15f; gs.bobSpeed = 1.1f;
+                var orbit = new GameObject("Ghost Orbit").transform;
+                orbit.SetParent(hauntRoot, false);
+                orbit.position = W(0f, top + 0.9f, 0.3f);
+                AddSpinner(orbit.gameObject, new Vector3(0, 40f, 0), 0.2f);
+                var small = Spawn("Little Ghost", ghostMesh, mGhostSmall, orbit, new Vector3(1.35f, 0f, 0f), Vector3.one * 0.5f);
+                small.transform.localRotation = Quaternion.Euler(0, 180f, 0);
+                small.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                AddPointLight(hauntRoot, W(0f, top + 1.4f, -0.4f), new Color(0.4f, 1f, 0.8f), 5f, 1.6f);
+
+                // Jack-o'-lanterns.
+                Mesh pumpkin = SaveAsset(MeshGen.Pumpkin(0.5f, 0.38f, 10, 40, 96), MeshDir + "/Pumpkin.asset");
+                Mesh stem = SaveAsset(MeshGen.Lathe(t => Mathf.Lerp(0.07f, 0.045f, t) * (t > 0.95f ? 0.6f : 1f), 0.18f, 6, 12), MeshDir + "/PumpkinStem.asset");
+                var lanterns = new (Vector3 pos, float scale, float yaw, float expr)[]
+                {
+                    (new Vector3(-1.15f, 0f, -1.75f), 1.0f, 8f, 0f),
+                    (new Vector3(-0.3f, 0f, -2.35f), 0.62f, -18f, 1f),
+                    (new Vector3(1.25f, 0f, -1.7f), 0.8f, -12f, 1f),
+                };
+                for (int k = 0; k < lanterns.Length; k++)
+                {
+                    var L = lanterns[k];
+                    var m = SaveAsset(NewMat("ShaderShowcase/JackOLantern"), MatDir + $"/JackOLantern{k + 1}.mat");
+                    m.SetFloat("_Seed", k * 3.7f);
+                    m.SetFloat("_Expression", L.expr);
+                    var pk = Spawn("Jack-o'-Lantern", pumpkin, m, hauntRoot, W(L.pos.x, top + 0.38f * L.scale, L.pos.z), Vector3.one * L.scale);
+                    pk.transform.rotation = rot * Quaternion.Euler(0, L.yaw, 0);
+                    var st = Spawn("Stem", stem, mStem, pk.transform, new Vector3(0, 0.34f, 0), Vector3.one);
+                    st.transform.localRotation = Quaternion.Euler(10f, 0, 8f);
+                    AddPointLight(hauntRoot, W(L.pos.x, top + 0.45f * L.scale, L.pos.z - 0.55f * L.scale), new Color(1f, 0.55f, 0.15f), 2.6f * L.scale + 0.6f, 1.6f);
+                    AddFlicker(hauntRoot.GetChild(hauntRoot.childCount - 1).gameObject, 7f + k, 0.45f);
+                }
+
+                // Spectral fog layers.
+                Mesh fogDisc = SaveAsset(MeshGen.PolarTerrain(4.3f, 12, 72, (x, z) => 0f), MeshDir + "/FogDisc.asset");
+                for (int k = 0; k < 3; k++)
+                {
+                    var mf = SaveAsset(NewMat("ShaderShowcase/SpectralFog"), MatDir + $"/SpectralFog{k + 1}.mat");
+                    mf.SetFloat("_Layer", k);
+                    mf.SetFloat("_Density", 0.6f - k * 0.12f);
+                    mf.SetFloat("_Radius", 4.3f);
+                    var fg = Spawn("Spectral Fog Layer", fogDisc, mf, hauntRoot, new Vector3(C.x, top + 0.06f + k * 0.22f, C.z), Vector3.one);
+                    fg.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                }
+
+                {
+                    var ex = MakeExhibit(exhibitsRoot, "Ghosts", W(0f, top + 1.35f, 0.3f), ord++,
+                        "Fresnel glow • rising noise wisps • dissolving tail • vertex swirl • blink-out",
+                        "The ghost is a simple lathed sheet. The vertex shader scallops its hem and swirls the lower half like a trailing tail. It is see-through except for a fresnel glow on the silhouette and wisps of 3D noise drifting up inside, the bottom dissolves into noise, the eyes and mouth are carved out in object space, and it breathes and now and then blinks out. Spirits and haunted enemies.",
+                        5.4f, 6f);
+                    ex.transform.rotation = rot;
+                    AddLabel(ex.transform, "Haunted Isle", new Vector3(0, 2.2f, 0), new Color(0.6f, 1f, 0.85f), 0.045f);
+                }
+                {
+                    var ex = MakeExhibit(exhibitsRoot, "Jack-o'-Lanterns", W(-0.35f, top + 0.4f, -1.9f), ord++,
+                        "SDF carved face • clipped shell • candle-lit back faces • glowing cut edges",
+                        "The pumpkin is a thin, ribbed shell. Its face is a set of 2D signed-distance shapes in (angle, height) space, and front faces inside them are clipped away. With culling off, what you see through the holes is the inside of the far wall, which is shaded as candle-lit pulp that flickers and is brightest near the bottom, while the skin around each cut glows like thin backlit flesh. Seasonal events and spooky props.",
+                        3.6f, 12f);
+                    ex.transform.rotation = rot;
+                }
+                {
+                    var ex = MakeExhibit(exhibitsRoot, "Spectral Fog", W(0f, top + 0.4f, 0f), ord++,
+                        "Stacked fbm layers • depth-soft intersections • radial fade • ghost-light pulses",
+                        "Three discs hug the ground, each scrolling two layers of fbm noise in different directions so banks of mist roll and curl. The depth texture fades the fog out where it touches the ground and gravestones, so there are no hard lines, the disc edges fade away, and slow rings of ghost-light pulse outward through the mist. Graveyards, swamps and moody low fog.",
+                        9.5f, 26f);
+                    ex.transform.rotation = rot;
+                }
+            }
+
+            ShowcaseExhibit Isle(int idx, string title, Color tint, float exHeight, string tech, string desc, float dist, float pitch, out Vector3 basePos)
+            {
+                const float top = 1.2f;
+                Vector3 outward = PolarXZ(Ring6Angles[idx], 1f);
+                basePos = outward * Ring6Radius;
+                Spawn($"Far Isle {idx + 1}", cylinder, mIsland, root, basePos + new Vector3(0, top - 3.1f, 0), new Vector3(4.2f, 6.2f, 4.2f));
+                Spawn($"Far Isle Trim {idx + 1}", ringXZ, Emissive(tint * 1.3f, $"FarIsleTrim{idx + 1}"), root, basePos + new Vector3(0, top, 0), new Vector3(2.12f, 1f, 2.12f));
+                var ex = MakeExhibit(exhibitsRoot, title, basePos + new Vector3(0, top + exHeight, 0), ord++, tech, desc, dist, pitch);
+                ex.transform.rotation = Quaternion.LookRotation(-outward);
+                return ex;
+            }
+
+            // ================= Neon sign =================
+            {
+                const float exH = 1.2f;
+                var ex = Isle(0, "Neon Sign", new Color(1.6f, 0.4f, 1.2f), exH,
+                    "Glowing gas core • glass fresnel • mains hum • per-letter flicker • broken letter",
+                    "Each letter is a glass tube built along a path. The gas glows white-hot where you look straight through the tube and more saturated toward the edges, with a mains-hum shimmer. Every letter hashes its own position so they flicker independently, and the broken O stutters in bursts and drops to dead grey glass. Bloom does the halo. Cyberpunk streets, diners and arcades.",
+                    4.2f, 6f, out var basePos);
+                Vector3 floor = new Vector3(0, -exH, 0);
+                var mWall = SaveAsset(LitMat(new Color(0.28f, 0.11f, 0.1f), 0f, 0.35f), MatDir + "/NeonWall.mat");
+                var mWet = SaveAsset(LitMat(new Color(0.04f, 0.04f, 0.05f), 0.2f, 0.92f), MatDir + "/WetAsphalt.mat");
+                Spawn("Wet Ground", cylinder, mWet, ex.transform, floor + new Vector3(0, 0.02f, 0), new Vector3(4.1f, 0.04f, 4.1f));
+                Spawn("Brick Wall", cube, mWall, ex.transform, floor + new Vector3(0, 1.05f, 0.45f), new Vector3(2.4f, 2.1f, 0.2f));
+                Spawn("Sign Backer", cube, SaveAsset(LitMat(new Color(0.02f, 0.02f, 0.03f), 0.5f, 0.6f), MatDir + "/SignBacker.mat"), ex.transform, new Vector3(0, 0.15f, 0.32f), new Vector3(2.0f, 1.05f, 0.05f));
+
+                Material NeonMat(string name, Color c, float broken)
+                {
+                    var m = SaveAsset(NewMat("ShaderShowcase/NeonTube"), MatDir + "/" + name + ".mat");
+                    m.SetColor("_Color", c);
+                    m.SetFloat("_Broken", broken);
+                    return m;
+                }
+                var mPink = NeonMat("NeonPink", new Color(2.4f, 0.15f, 1.1f), 0f);
+                var mCyan = NeonMat("NeonCyan", new Color(0.1f, 1.5f, 2.6f), 0f);
+                var mYellow = NeonMat("NeonYellowBroken", new Color(2.4f, 1.6f, 0.15f), 1f);
+                var mOrange = NeonMat("NeonOrange", new Color(2.6f, 0.6f, 0.05f), 0f);
+
+                const float s = 0.5f, adv = 0.44f, w = 0.3f;
+                float x0 = -(3 * adv + w) * 0.5f;
+                Vector3 P(float x, float y, float lx) => new Vector3(x0 + lx + x * s, (y - 0.5f) * s + 0.25f, 0.2f);
+                List<Vector3> Line(float lx, params float[] xy) { var l = new List<Vector3>(); for (int i = 0; i < xy.Length; i += 2) l.Add(P(xy[i], xy[i + 1], lx)); return l; }
+                List<Vector3> Ellipse(float lx) { var l = new List<Vector3>(); for (int i = 0; i <= 40; i++) { float a = i / 40f * Mathf.PI * 2f; l.Add(P(0.3f + Mathf.Sin(a) * 0.3f, 0.5f + Mathf.Cos(a) * 0.5f, lx)); } return l; }
+                const float r = 0.022f;
+                Mesh mN1 = SaveAsset(MeshGen.Tube(new List<List<Vector3>> { Line(0, 0, 0, 0, 1, 0.6f, 0, 0.6f, 1) }, r, 10), MeshDir + "/NeonN1.asset");
+                Mesh mE = SaveAsset(MeshGen.Tube(new List<List<Vector3>> { Line(adv, 0.6f, 1, 0, 1, 0, 0, 0.6f, 0), Line(adv, 0, 0.5f, 0.45f, 0.5f) }, r, 10), MeshDir + "/NeonE.asset");
+                Mesh mO = SaveAsset(MeshGen.Tube(new List<List<Vector3>> { Ellipse(adv * 2) }, r, 10), MeshDir + "/NeonO.asset");
+                Mesh mN2 = SaveAsset(MeshGen.Tube(new List<List<Vector3>> { Line(adv * 3, 0, 0, 0, 1, 0.6f, 0, 0.6f, 1) }, r, 10), MeshDir + "/NeonN2.asset");
+                float span = 3 * adv + w;
+                Mesh mArrow = SaveAsset(MeshGen.Tube(new List<List<Vector3>> {
+                    Line(0, -0.1f, -0.42f, span / s + 0.1f, -0.42f),
+                    Line(0, span / s - 0.15f, -0.27f, span / s + 0.1f, -0.42f, span / s - 0.15f, -0.57f) }, r * 0.8f, 8), MeshDir + "/NeonArrow.asset");
+                // Separate objects so each letter flickers on its own.
+                foreach (var (mesh, mat, name) in new[] { (mN1, mPink, "Neon N"), (mE, mCyan, "Neon E"), (mO, mYellow, "Neon O"), (mN2, mPink, "Neon N2"), (mArrow, mOrange, "Neon Arrow") })
+                {
+                    var go = Spawn(name, mesh, mat, ex.transform, Vector3.zero, Vector3.one);
+                    go.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                }
+                AddPointLight(root, ex.transform.TransformPoint(new Vector3(-0.5f, 0.2f, -0.5f)), new Color(1f, 0.3f, 0.8f), 4f, 2.2f);
+                AddPointLight(root, ex.transform.TransformPoint(new Vector3(0.6f, 0.2f, -0.5f)), new Color(0.3f, 0.8f, 1f), 4f, 2.0f);
+                AddLabel(ex.transform, "Neon Sign", new Vector3(0, 1.3f, 0), Color.white, 0.03f);
+            }
+
+            // ================= PSX retro =================
+            {
+                const float exH = 0.5f;
+                var ex = Isle(1, "PS1 Retro", new Color(0.9f, 0.9f, 1.5f), exH,
+                    "Vertex snapping • affine texture warp • Gouraud lighting • 15-bit dither",
+                    "A love letter to 1995 hardware. Vertices snap to a coarse 160x120 grid, so models jitter and wobble as they move. Textures are interpolated in screen space without perspective correction, so the big floor tiles bend and swim. Lighting and fog are worked out per vertex, texels are point-sampled from tiny procedural textures, and the colour is crushed to 15-bit with an ordered dither. Retro horror and throwback games.",
+                    4.4f, 14f, out var basePos);
+                Vector3 floor = new Vector3(0, -exH, 0);
+                Material PSX(string name, float pattern, Color a, Color b, float tiling)
+                {
+                    var m = SaveAsset(NewMat("ShaderShowcase/PSXRetro"), MatDir + "/" + name + ".mat");
+                    m.SetFloat("_Pattern", pattern);
+                    m.SetColor("_ColorA", a);
+                    m.SetColor("_ColorB", b);
+                    m.SetVector("_Tiling", new Vector4(tiling, tiling, 0, 0));
+                    return m;
+                }
+                var mCrate = PSX("PSXCrate", 0, new Color(0.7f, 0.48f, 0.25f), new Color(0.32f, 0.2f, 0.1f), 1);
+                var mFloor = PSX("PSXFloor", 2, new Color(0.55f, 0.55f, 0.6f), new Color(0.18f, 0.16f, 0.22f), 2);
+                var mBarrel = PSX("PSXBarrel", 3, new Color(0.75f, 0.15f, 0.1f), new Color(0.3f, 0.3f, 0.32f), 1);
+                var mBrick = PSX("PSXBrick", 1, new Color(0.6f, 0.3f, 0.22f), new Color(0.25f, 0.22f, 0.2f), 1);
+                var mStatue = PSX("PSXStatue", 2, new Color(0.2f, 0.85f, 0.9f), new Color(0.75f, 0.15f, 0.65f), 6);
+                Mesh lowCyl = SaveAsset(MeshGen.Cylinder(8, 0.5f, 1f), MeshDir + "/LowCylinder.asset");
+                Mesh lowKnot = SaveAsset(MeshGen.TorusKnot(2, 3, 48, 6, 1f, 0.32f), MeshDir + "/LowKnot.asset");
+
+                Spawn("PSX Floor", cube, mFloor, ex.transform, floor + new Vector3(0, 0.03f, 0), new Vector3(3.0f, 0.06f, 3.0f));
+                var c1 = Spawn("PSX Crate", cube, mCrate, ex.transform, floor + new Vector3(-0.75f, 0.36f, 0.35f), Vector3.one * 0.66f);
+                c1.transform.localRotation = Quaternion.Euler(0, 12f, 0);
+                var c2 = Spawn("PSX Crate", cube, mCrate, ex.transform, floor + new Vector3(-0.7f, 0.93f, 0.4f), Vector3.one * 0.48f);
+                c2.transform.localRotation = Quaternion.Euler(0, -20f, 0);
+                Spawn("PSX Barrel", lowCyl, mBarrel, ex.transform, floor + new Vector3(0.85f, 0.42f, 0.45f), new Vector3(0.55f, 0.8f, 0.55f));
+                Spawn("PSX Wall", cube, mBrick, ex.transform, floor + new Vector3(0.1f, 0.6f, 1.25f), new Vector3(2.4f, 1.2f, 0.2f));
+                var statue = Spawn("PSX Knot", lowKnot, mStatue, ex.transform, floor + new Vector3(0.05f, 1.45f, 0.75f), Vector3.one * 0.3f);
+                AddSpinner(statue, new Vector3(0, 45f, 20f), 0.1f);
+                AddLabel(ex.transform, "PS1 Retro", new Vector3(0, 1.7f, 0), Color.white, 0.03f);
+            }
+
+            // ================= Waving flag =================
+            {
+                const float exH = 2.1f;
+                var ex = Isle(2, "Waving Flag", new Color(1.4f, 1.1f, 0.4f), exH,
+                    "Vertex wave animation • gust noise • rebuilt normals • fold AO • back-lighting",
+                    "All the motion is in the vertex shader: travelling sine waves plus gust noise run along the cloth, pinned at the pole and growing toward the free edge, and the flag droops when the wind drops. Normals are rebuilt from the same function, folds darken like cloth AO, light shines through from behind, and the design (band, border, star and weave) is drawn procedurally. Castles, ships and capture-the-flag.",
+                    6.2f, 4f, out var basePos);
+                Vector3 floor = new Vector3(0, -exH, 0);
+                var mPole = SaveAsset(LitMat(new Color(0.75f, 0.75f, 0.8f), 0.9f, 0.7f), MatDir + "/FlagPole.mat");
+                var mGold = SaveAsset(LitMat(new Color(1f, 0.75f, 0.3f), 1f, 0.8f), MatDir + "/FlagGold.mat");
+                var mFlag = SaveAsset(NewMat("ShaderShowcase/WavingFlag"), MatDir + "/WavingFlag.mat");
+                var mPennant = SaveAsset(NewMat("ShaderShowcase/WavingFlag"), MatDir + "/WavingPennant.mat");
+                mPennant.SetColor("_FieldColor", new Color(0.1f, 0.4f, 0.2f));
+                mPennant.SetColor("_BandColor", new Color(0.95f, 0.95f, 0.9f));
+                mPennant.SetColor("_EmblemColor", new Color(0.9f, 0.2f, 0.15f));
+                mPennant.SetVector("_Size", new Vector4(1.1f, 0.65f, 0, 0));
+                mPennant.SetFloat("_Amplitude", 0.09f);
+                mPennant.SetFloat("_WindSpeed", 2.9f);
+                Mesh flagMesh = SaveAsset(MeshGen.FlagPlane(1.8f, 1.1f, 60, 36), MeshDir + "/FlagPlane.asset");
+                Mesh pennantMesh = SaveAsset(MeshGen.FlagPlane(1.1f, 0.65f, 40, 24), MeshDir + "/PennantPlane.asset");
+
+                Spawn("Flag Plinth", cylinder, SaveAsset(LitMat(new Color(0.35f, 0.33f, 0.36f), 0f, 0.3f), MatDir + "/FlagPlinth.mat"), ex.transform, floor + new Vector3(-0.9f, 0.15f, 0), new Vector3(0.6f, 0.3f, 0.6f));
+                Spawn("Flag Pole", cylinder, mPole, ex.transform, floor + new Vector3(-0.9f, 1.7f, 0), new Vector3(0.07f, 3.4f, 0.07f));
+                Spawn("Pole Finial", sphere, mGold, ex.transform, floor + new Vector3(-0.9f, 3.44f, 0), Vector3.one * 0.14f);
+                Spawn("Flag", flagMesh, mFlag, ex.transform, floor + new Vector3(-0.87f, 2.75f, 0), Vector3.one);
+                Spawn("Pennant Pole", cylinder, mPole, ex.transform, floor + new Vector3(0.9f, 1.1f, 0.7f), new Vector3(0.05f, 2.2f, 0.05f));
+                Spawn("Pennant Finial", sphere, mGold, ex.transform, floor + new Vector3(0.9f, 2.22f, 0.7f), Vector3.one * 0.1f);
+                Spawn("Pennant", pennantMesh, mPennant, ex.transform, floor + new Vector3(0.92f, 1.8f, 0.7f), Vector3.one);
+                AddLabel(ex.transform, "Waving Flag", new Vector3(0, 1.75f, 0), Color.white, 0.03f);
+            }
+
+            order = ord;
+        }
+
         static void AddSpray(Transform parent, Vector3 pos, Material mat)
         {
             var go = new GameObject("Spray");
@@ -2137,6 +2452,92 @@ namespace ShaderShowcase.EditorTools
             for (int s = 0; s < segs; s++) tris.AddRange(new[] { rings * row + s, centre, rings * row + s + 1 });
             var m = Finish("RockPillar", v, n, uv, tris);
             m.RecalculateNormals();
+            return m;
+        }
+
+        /// <summary>Ribbed pumpkin shell centred on the origin; seam at the back (+Z).</summary>
+        public static Mesh Pumpkin(float radius, float halfHeight, int ribs, int rings, int segs)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
+            for (int j = 0; j <= rings; j++)
+            for (int s = 0; s <= segs; s++)
+            {
+                float t = (float)j / rings, phi = (float)s / segs * Mathf.PI * 2f;
+                float th = t * Mathf.PI;
+                float rib = 0.9f + 0.1f * Mathf.Pow(Mathf.Abs(Mathf.Cos(phi * ribs * 0.5f)), 0.6f);
+                float r = Mathf.Sin(th) * radius * rib;
+                float y = -Mathf.Cos(th) * halfHeight;
+                y += (Mathf.Pow(1f - Mathf.Sin(th), 6f)) * halfHeight * 0.25f * -Mathf.Sign(y); // dimples at the poles
+                v.Add(new Vector3(Mathf.Sin(phi) * r, y, Mathf.Cos(phi) * r));
+                n.Add(new Vector3(Mathf.Sin(phi) * Mathf.Sin(th), -Mathf.Cos(th), Mathf.Cos(phi) * Mathf.Sin(th)));
+                uv.Add(new Vector2((float)s / segs, t));
+            }
+            int row = segs + 1;
+            for (int j = 0; j < rings; j++)
+            for (int s = 0; s < segs; s++)
+            {
+                int a = j * row + s, b = a + 1, c = a + row, d = c + 1;
+                tris.AddRange(new[] { a, c, b, b, c, d });
+            }
+            var m = Finish("Pumpkin", v, n, uv, tris);
+            m.RecalculateNormals();
+            return m;
+        }
+
+        /// <summary>Round tubes swept along polylines (for neon letters).</summary>
+        public static Mesh Tube(List<List<Vector3>> paths, float radius, int sides)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
+            foreach (var path in paths)
+            {
+                int start = v.Count;
+                for (int i = 0; i < path.Count; i++)
+                {
+                    Vector3 tIn = i > 0 ? (path[i] - path[i - 1]).normalized : (path[1] - path[0]).normalized;
+                    Vector3 tOut = i < path.Count - 1 ? (path[i + 1] - path[i]).normalized : tIn;
+                    Vector3 tan = (tIn + tOut).normalized;
+                    if (tan.sqrMagnitude < 1e-4f) tan = tOut;
+                    float miter = 1f / Mathf.Max(0.35f, Vector3.Dot(tan, tOut));
+                    Vector3 side = Vector3.Cross(tan, Vector3.forward).normalized;
+                    Vector3 up = Vector3.Cross(side, tan).normalized;
+                    for (int k = 0; k <= sides; k++)
+                    {
+                        float a = (float)k / sides * Mathf.PI * 2f;
+                        Vector3 dir = side * Mathf.Cos(a) + up * Mathf.Sin(a);
+                        float stretch = 1f + (miter - 1f) * Mathf.Abs(Vector3.Dot(dir, (tOut - tIn).normalized));
+                        v.Add(path[i] + dir * radius * stretch); n.Add(dir); uv.Add(new Vector2((float)k / sides, i));
+                    }
+                }
+                int row = sides + 1;
+                for (int i = 0; i < path.Count - 1; i++)
+                for (int k = 0; k < sides; k++)
+                {
+                    int a = start + i * row + k, b = a + 1, c = a + row, d = c + 1;
+                    tris.AddRange(new[] { a, c, b, b, c, d });
+                }
+            }
+            return Finish("Tube", v, n, uv, tris);
+        }
+
+        /// <summary>Flat flag grid in XY, hoist edge at x = 0. The shader animates it from uv.</summary>
+        public static Mesh FlagPlane(float width, float height, int cellsX, int cellsY)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
+            for (int j = 0; j <= cellsY; j++)
+            for (int i = 0; i <= cellsX; i++)
+            {
+                float u = (float)i / cellsX, w = (float)j / cellsY;
+                v.Add(new Vector3(u * width, (w - 0.5f) * height, 0)); n.Add(Vector3.back); uv.Add(new Vector2(u, w));
+            }
+            int row = cellsX + 1;
+            for (int j = 0; j < cellsY; j++)
+            for (int i = 0; i < cellsX; i++)
+            {
+                int a = j * row + i, b = a + 1, c = a + row, d = c + 1;
+                tris.AddRange(new[] { a, c, b, b, c, d });
+            }
+            var m = Finish("FlagPlane", v, n, uv, tris);
+            m.bounds = new Bounds(new Vector3(width * 0.5f, 0, 0), new Vector3(width + 0.5f, height + 0.6f, 1.2f));
             return m;
         }
 
