@@ -26,11 +26,11 @@ Material:
     m_Ints: []
     m_Floats:
     - _BandSpeed: 0.6
-    - _BaseAlpha: 0.12
+    - _BaseAlpha: 0
     - _FlickerSpeed: 18
-    - _FresnelPower: 2.5
+    - _FresnelPower: 0.5
     - _GlitchFrequency: 0.25
-    - _GlitchStrength: 0.12
+    - _GlitchStrength: 0.46
     - _ScanlineDensity: 60
     - _ScanlineSpeed: 1.5
     m_Colors:

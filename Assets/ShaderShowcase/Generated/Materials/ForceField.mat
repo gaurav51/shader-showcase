@@ -26,11 +26,11 @@ Material:
     m_Ints: []
     m_Floats:
     - _BaseAlpha: 0.04
-    - _FresnelPower: 3
-    - _HexLineWidth: 0.04
+    - _FresnelPower: 8
+    - _HexLineWidth: 0.138
     - _HexScale: 14
     - _ImpactInterval: 1.6
-    - _IntersectWidth: 0.35
+    - _IntersectWidth: 0.01
     - _PulseSpeed: 0.4
     m_Colors:
     - _Color: {r: 0.3, g: 0.9, b: 2.5, a: 1}

@@ -25,11 +25,11 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _CrestFoam: 0.8
+    - _CrestFoam: 1
     - _DepthMaxDistance: 2.2
     - _FoamDistance: 0.6
     - _FoamScale: 2.5
-    - _RefractionStrength: 0.03
+    - _RefractionStrength: 0.0121
     - _SpecPower: 600
     - _WaveSpeed: 1
     m_Colors:
@@ -38,7 +38,7 @@ Material:
     - _HorizonColor: {r: 0.45, g: 0.54999995, b: 0.85, a: 1}
     - _ShallowColor: {r: 0.07999996, g: 0.54999995, b: 0.6, a: 0.3}
     - _SpecColor: {r: 6, g: 5, b: 4, a: 1}
-    - _WaveA: {r: 1, g: 0.3, b: 0.16, a: 9}
+    - _WaveA: {r: -3.72, g: 0.3, b: 0.16, a: 9}
     - _WaveB: {r: -0.4, g: 1, b: 0.13, a: 5.5}
     - _WaveC: {r: 0.7, g: -0.8, b: 0.1, a: 3.2}
   m_BuildTextureStacks: []

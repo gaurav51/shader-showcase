@@ -26,9 +26,9 @@ Material:
     m_Ints: []
     m_Floats:
     - _FilmNoise: 0.6
-    - _FilmThickness: 1.6
-    - _IridStrength: 1.1
-    - _ReflectStrength: 0.9
+    - _FilmThickness: 1.75
+    - _IridStrength: 1.39
+    - _ReflectStrength: 0.95
     - _SparkleDensity: 40
     m_Colors:
     - _BaseColor: {r: 0.34999996, g: 0.29999998, b: 0.6, a: 1}
