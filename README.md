@@ -1,6 +1,6 @@
 # Shader Showcase (Unity 6 · URP)
 
-A playable gallery of 45 hand-written HLSL shaders inspired by techniques used in modern games, laid out on islands in a stylised ocean.
+A playable gallery of 45 hand-written HLSL shaders inspired by techniques used in modern games, laid out on islands in a stylised ocean, plus a second scene of seventeen particle VFX set pieces (see [VFX & particles scene](#vfx--particles-scene)).
 
 ![Overview](Screenshots/overview.png)
 
@@ -44,18 +44,27 @@ A playable gallery of 45 hand-written HLSL shaders inspired by techniques used i
 
 ## VFX & particles scene
 
-A second scene of seventeen VFX set pieces on two rings around a moonlit arena under a nebula sky. Every effect is a Shuriken particle system driven by custom HLSL particle shaders (no textures), with sub-emitters, trails, collisions, particle lights, distortion and HDR bloom.
+A second scene of seventeen VFX set pieces on two rings around a moonlit arena under a nebula sky. Every effect is built from Shuriken particle systems and custom HLSL shaders (no textures), with sub-emitters, trails, collisions, particle lights, distortion and HDR bloom. The outer ring adds shader-driven set pieces: gravitational lensing, a dissolve teleport, collision-driven shield ripples, refractive liquids and procedural lightning.
 
 ![VFX overview](Screenshots/vfx-overview.png)
+
+Inner ring:
 
 | | | |
 |---|---|---|
 | ![Particle galaxy](Screenshots/vfx-galaxy.png) | ![Campfire](Screenshots/vfx-campfire.png) | ![Explosion](Screenshots/vfx-explosion.png) |
 | ![Plasma core](Screenshots/vfx-plasma-core.png) | ![Holy light pillar](Screenshots/vfx-holy-pillar.png) | ![Fire tornado](Screenshots/vfx-fire-tornado.png) |
 | ![Ice nova](Screenshots/vfx-ice-nova.png) | ![Meteor shower](Screenshots/vfx-meteor-shower.png) | ![Fireworks](Screenshots/vfx-fireworks.png) |
+
+Outer ring:
+
+| | | |
+|---|---|---|
 | ![Firefly glade](Screenshots/vfx-firefly-glade.png) | ![Aegis shield](Screenshots/vfx-aegis-shield.png) | ![Singularity](Screenshots/vfx-singularity.png) |
 | ![Spirit fountain](Screenshots/vfx-spirit-fountain.png) | ![Lightning storm](Screenshots/vfx-lightning-storm.png) | ![Arcane teleport](Screenshots/vfx-arcane-teleport.png) |
-| ![Toxic cauldron](Screenshots/vfx-toxic-cauldron.png) | ![Blade storm](Screenshots/vfx-blade-storm.png) | |
+
+| ![Toxic cauldron](Screenshots/vfx-toxic-cauldron.png) | ![Blade storm](Screenshots/vfx-blade-storm.png) |
+|---|---|
 
 **Open it:** open `Assets/Scenes/VfxShowcase.unity` → press Play. Same controls as above. Rebuild it with **Tools ▸ VFX Showcase ▸ Build VFX Scene**.
 
