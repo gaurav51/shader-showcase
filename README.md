@@ -44,7 +44,7 @@ A playable gallery of 45 hand-written HLSL shaders inspired by techniques used i
 
 ## VFX & particles scene
 
-A second scene of nine particle-system set pieces arranged around a moonlit arena under a nebula sky. Every effect is a Shuriken particle system driven by custom HLSL particle shaders (no textures), with sub-emitters, trails, collisions, particle lights, distortion and HDR bloom.
+A second scene of seventeen VFX set pieces on two rings around a moonlit arena under a nebula sky. Every effect is a Shuriken particle system driven by custom HLSL particle shaders (no textures), with sub-emitters, trails, collisions, particle lights, distortion and HDR bloom.
 
 ![VFX overview](Screenshots/vfx-overview.png)
 
@@ -53,6 +53,9 @@ A second scene of nine particle-system set pieces arranged around a moonlit aren
 | ![Particle galaxy](Screenshots/vfx-galaxy.png) | ![Campfire](Screenshots/vfx-campfire.png) | ![Explosion](Screenshots/vfx-explosion.png) |
 | ![Plasma core](Screenshots/vfx-plasma-core.png) | ![Holy light pillar](Screenshots/vfx-holy-pillar.png) | ![Fire tornado](Screenshots/vfx-fire-tornado.png) |
 | ![Ice nova](Screenshots/vfx-ice-nova.png) | ![Meteor shower](Screenshots/vfx-meteor-shower.png) | ![Fireworks](Screenshots/vfx-fireworks.png) |
+| ![Firefly glade](Screenshots/vfx-firefly-glade.png) | ![Aegis shield](Screenshots/vfx-aegis-shield.png) | ![Singularity](Screenshots/vfx-singularity.png) |
+| ![Spirit fountain](Screenshots/vfx-spirit-fountain.png) | ![Lightning storm](Screenshots/vfx-lightning-storm.png) | ![Arcane teleport](Screenshots/vfx-arcane-teleport.png) |
+| ![Toxic cauldron](Screenshots/vfx-toxic-cauldron.png) | ![Blade storm](Screenshots/vfx-blade-storm.png) | |
 
 **Open it:** open `Assets/Scenes/VfxShowcase.unity` → press Play. Same controls as above. Rebuild it with **Tools ▸ VFX Showcase ▸ Build VFX Scene**.
 
@@ -66,6 +69,17 @@ A second scene of nine particle-system set pieces arranged around a moonlit aren
 - **Meteor shower:** meteors with fire and smoke trails that collide with the floor and spawn impact flashes with lights, sparks, dust, shock rings and cooling scorch marks
 - **Fireworks:** rockets with glitter trails bursting into colour-inherited peonies with trails, crackle and smoke
 
+Outer ring:
+
+- **Firefly glade:** bioluminescent mushroom ring (two-sided cap shader with Voronoi spots, rim glow, glowing gills and per-cap breathing), night wind-grass, noise-driven fireflies carrying real particle lights, rising spores, a fairy swirl with ribbon trails and low mist
+- **Aegis shield:** turrets fire bolts with world collision at a triplanar hex dome; `OnParticleCollision` feeds the exact hit points to the shader as ripples racing across the lattice, and the dome glows where it meets the floor (scene depth)
+- **Singularity:** a black hole that lenses the scene behind it (per-pixel thin-lens resampling of the opaque texture: Einstein ring, mirrored image, shadow), a Keplerian accretion disk with Doppler beaming, infalling sparks, spaghettified debris and polar jets
+- **Spirit fountain:** a jet and an overflowing bowl of stretched droplets that collide with refractive pools and spawn splashes and ripple rings; the liquid shader adds depth absorption, probe reflections, centre ripples and drop rings
+- **Lightning storm:** forked bolts built on the fly by recursive midpoint displacement with a strike, re-strike and decay flicker, a lit storm cloud, rain that splashes into a wet puddle, and impact sparks, shock rings and scorch marks (often on the lightning rod)
+- **Arcane teleport:** a robed figure dissolves from the feet up (height + noise clip with a hot edge band and matching shadow), an edge-locked ring emitter sheds motes from the cut, a beam fires and the figure knits back together
+- **Toxic cauldron:** a boiling Voronoi brew, thin-film mesh bubbles that pop into droplets through death sub-emitters, heavy vapour that spills over the rim and slides along the floor, and green witch fire
+- **Blade storm:** a spinning crystal sword wrapped in crescent mesh-particle slashes whose shader sweeps a white-hot head along the arc with the tail chasing it, plus spark shells, hit flares and whirling dust
+
 Shared shader techniques: soft particles from scene depth, premultiplied alpha with an additive/alpha blend control, packed custom vertex streams (age, random), a lit PBR arena floor with travelling groove pulses, and a realtime box-projected reflection probe so the floor mirrors the effects.
 
 ## Layout
@@ -76,6 +90,6 @@ Shared shader techniques: soft particles from scene depth, premultiplied alpha w
 - `Assets/ShaderShowcase/Editor/ShowcaseCinematicBuilder.cs`: builds the cinematic scene and its Timeline (custom shot track: `ShowcaseShotTrack`, `ShowcaseShotClip`, `ShowcaseCinematicRig`)
 - `Assets/ShaderShowcase/Generated/`: meshes and materials produced by the builder
 - `Assets/VfxShowcase/Shaders/`: VFX particle and environment shaders (shared helpers in `VfxCommon.hlsl`)
-- `Assets/VfxShowcase/Scripts/`: galaxy simulation, light/material pulse and lightning arc helpers
-- `Assets/VfxShowcase/Editor/VfxShowcaseBuilder.cs`: builds the VFX scene and every particle system procedurally
+- `Assets/VfxShowcase/Scripts/`: galaxy simulation, light/material pulse, lightning (arcs and storm bolts), shield-hit and teleport helpers
+- `Assets/VfxShowcase/Editor/VfxShowcaseBuilder.cs` (+ `VfxShowcaseBuilder.Outer.cs` for the outer ring): builds the VFX scene and every particle system procedurally
 - `Assets/VfxShowcase/Generated/`: meshes, materials, post-processing profile and particle light prefab produced by the builder

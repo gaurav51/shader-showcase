@@ -13,11 +13,11 @@ using PSS = UnityEngine.ParticleSystemVertexStream;
 namespace VfxShowcase.EditorTools
 {
     /// <summary>
-    /// Builds the "VfxShowcase" scene: a night arena with eight particle-effect stations around
-    /// a script-driven galaxy, all particle systems, materials and meshes generated in code.
+    /// Builds the "VfxShowcase" scene: a night arena with sixteen particle-effect stations on two
+    /// rings around a script-driven galaxy, all particle systems, materials and meshes generated in code.
     /// Menu: Tools > VFX Showcase > Build VFX Scene
     /// </summary>
-    public static class VfxShowcaseBuilder
+    public static partial class VfxShowcaseBuilder
     {
         const string Root = "Assets/VfxShowcase";
         const string GenDir = Root + "/Generated";
@@ -26,7 +26,8 @@ namespace VfxShowcase.EditorTools
         public const string ScenePath = "Assets/Scenes/VfxShowcase.unity";
 
         const float RingRadius = 12.5f;
-        const float ArenaRadius = 24f;
+        const float ArenaRadius = 33f;
+        const float OuterRadius = 21.5f;
 
         static readonly List<PSS> BillboardStreams = new List<PSS> { PSS.Position, PSS.Color, PSS.UV, PSS.AgePercent, PSS.StableRandomX };
         static readonly List<PSS> MeshStreams = new List<PSS> { PSS.Position, PSS.Normal, PSS.Color, PSS.UV, PSS.AgePercent, PSS.StableRandomX };
@@ -91,7 +92,7 @@ namespace VfxShowcase.EditorTools
             RenderSettings.reflectionIntensity = 1f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.011f;
+            RenderSettings.fogDensity = 0.0085f;
             RenderSettings.fogColor = new Color(0.07f, 0.04f, 0.1f);
 
             var moon = new GameObject("Moon (Directional Light)").AddComponent<Light>();
@@ -121,8 +122,9 @@ namespace VfxShowcase.EditorTools
             var mSoulGlow = M("VfxShowcase/ParticleGlow", "SoulSpark", m => { m.SetColor("_Color", new Color(0.6f, 1.2f, 3f)); m.SetFloat("_Twinkle", 0.5f); });
             for (int i = 0; i < 8; i++)
             {
-                float ang = (90f + 22.5f + i * 45f) * Mathf.Deg2Rad;
-                var pos = new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * 20.5f;
+                // Obelisks stand behind the inner stations, leaving the outer stations' sight lines clear.
+                float ang = (90f + i * 45f) * Mathf.Deg2Rad;
+                var pos = new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * (ArenaRadius - 3f);
                 var ob = Spawn("Obelisk", obelisk, mStone, arena, pos, new Vector3(1f, 4.2f, 1f));
                 ob.transform.rotation = Quaternion.Euler(0, i * 17f, 0);
                 var top = new GameObject("Brazier").transform;
@@ -169,6 +171,7 @@ namespace VfxShowcase.EditorTools
                 "Rockets • nested sub-emitters • inherited colour • crackle • particle lights",
                 "Each rocket picks a colour, trails glitter on the way up and on death bursts into a shell of stars that inherit its colour, slow down with drag, fall under gravity and leave short trails. Dying stars crackle into white glints. The burst's lights module spawns coloured point lights that wash over the glossy floor.",
                 12f, -28f, new Vector3(0, 9f, 0)));
+            BuildOuterStations(exhibits, ref order, mStone, mMetal, mRock, mWood);
 
             // ---------- Camera, post FX, HUD ----------
             var camGo = new GameObject("Showcase Camera");
@@ -188,10 +191,10 @@ namespace VfxShowcase.EditorTools
             camData.stopNaN = true;
             var showcaseCam = camGo.AddComponent<ShowcaseCamera>();
             showcaseCam.overviewPivot = new Vector3(0f, 3.5f, 0f);
-            showcaseCam.overviewDistance = 38f;
-            showcaseCam.overviewPitch = 22f;
+            showcaseCam.overviewDistance = 54f;
+            showcaseCam.overviewPitch = 27f;
             showcaseCam.autoTourSecondsPerExhibit = 9f;
-            camGo.transform.position = new Vector3(-14f, 16f, -32f);
+            camGo.transform.position = new Vector3(-20f, 25f, -46f);
             camGo.transform.LookAt(new Vector3(0, 3f, 0));
 
             var hud = new GameObject("Showcase HUD").AddComponent<ShowcaseHUD>();
@@ -232,11 +235,16 @@ namespace VfxShowcase.EditorTools
 
         static Transform Station(Transform parent, int index, string title, ref int order, string tech, string desc, float focusDist, float focusPitch, Vector3 focusOffset)
         {
-            float ang = (90f + index * 45f) * Mathf.Deg2Rad;
+            return StationAt(parent, 90f + index * 45f, RingRadius, title, ref order, tech, desc, focusDist, focusPitch, focusOffset);
+        }
+
+        static Transform StationAt(Transform parent, float angleDeg, float radius, string title, ref int order, string tech, string desc, float focusDist, float focusPitch, Vector3 focusOffset)
+        {
+            float ang = angleDeg * Mathf.Deg2Rad;
             var outward = new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang));
             var go = new GameObject("Exhibit - " + title);
             go.transform.SetParent(parent, false);
-            go.transform.position = outward * RingRadius;
+            go.transform.position = outward * radius;
             go.transform.rotation = Quaternion.LookRotation(outward); // local +Z faces the viewer
             var ex = go.AddComponent<ShowcaseExhibit>();
             ex.order = order++;
@@ -714,10 +722,11 @@ namespace VfxShowcase.EditorTools
                 main.simulationSpace = ParticleSystemSimulationSpace.World;
                 var em = motes.emission; em.rateOverTime = 6f;
                 var sh = motes.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.95f; sh.radiusThickness = 0f;
-                var vol = motes.velocityOverLifetime; vol.enabled = true;
+                var vol = motes.velocityOverLifetime;
                 vol.orbitalX = new ParticleSystem.MinMaxCurve(-1.2f, 1.2f);
                 vol.orbitalY = new ParticleSystem.MinMaxCurve(2.4f, 3.2f);
                 vol.orbitalZ = new ParticleSystem.MinMaxCurve(-1.2f, 1.2f);
+                vol.enabled = true; // after the curves, so the modes never mismatch mid-setup
                 FadeInOut(motes, Color.white, new Color(0.6f, 0.8f, 1f), 0.1f, 0.8f);
                 Trails(motes, mMoteTrail, 1f, 0.3f, 0.7f);
             }
@@ -762,9 +771,10 @@ namespace VfxShowcase.EditorTools
                 main.maxParticles = 300;
                 var em = motes.emission; em.rateOverTime = 40f;
                 var sh = motes.shape; sh.shapeType = ParticleSystemShapeType.Circle; sh.radius = 2.2f; sh.radiusThickness = 0.8f; sh.rotation = new Vector3(-90f, 0, 0);
-                var vol = motes.velocityOverLifetime; vol.enabled = true;
+                var vol = motes.velocityOverLifetime;
                 vol.x = new ParticleSystem.MinMaxCurve(0f, 0f); vol.y = new ParticleSystem.MinMaxCurve(0.8f, 2.4f); vol.z = new ParticleSystem.MinMaxCurve(0f, 0f);
                 vol.orbitalX = new ParticleSystem.MinMaxCurve(0f, 0f); vol.orbitalY = new ParticleSystem.MinMaxCurve(0.6f, 1.2f); vol.orbitalZ = new ParticleSystem.MinMaxCurve(0f, 0f);
+                vol.enabled = true; // after the curves, so the modes never mismatch mid-setup
                 vol.radial = new ParticleSystem.MinMaxCurve(-0.25f, -0.1f);
                 FadeInOut(motes, Color.white, new Color(1f, 0.85f, 0.6f), 0.15f, 0.7f);
             }
@@ -1328,9 +1338,9 @@ namespace VfxShowcase.EditorTools
             main.startLifetime = new ParticleSystem.MinMaxCurve(8f, 14f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.2f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.07f);
-            main.maxParticles = 800;
+            main.maxParticles = 1600;
             main.prewarm = true;
-            var em = p.emission; em.rateOverTime = 60f;
+            var em = p.emission; em.rateOverTime = 115f;
             var sh = p.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(ArenaRadius * 2f, 7f, ArenaRadius * 2f);
             var noise = p.noise; noise.enabled = true; noise.strength = 0.3f; noise.frequency = 0.15f; noise.scrollSpeed = 0.05f;
             FadeInOut(p, Color.white, Color.white, 0.2f, 0.8f);
