@@ -1,7 +1,8 @@
 // Shell-texture fur: the mesh is baked as N stacked "shells" (uv1.x = shell 0..1).
 // Each shell is pushed out along the normal; per-strand random heights clip it into
-// tapered hairs. Gravity + wind bend the tips, roots get occlusion, and a
-// Kajiya-Kay style anisotropic highlight runs along the strands.
+// tapered hairs. Gravity, wind and motion bend the strands (ShowcaseFurDynamics
+// feeds in inertia, air drag and spin lag as the object moves), roots get
+// occlusion, and a Kajiya-Kay style anisotropic highlight runs along the strands.
 // Technique family: creature fur, carpets, moss and fuzzy stylised characters.
 Shader "ShaderShowcase/Fur"
 {
@@ -19,6 +20,10 @@ Shader "ShaderShowcase/Fur"
         [HDR] _SpecColor ("Anisotropic Highlight", Color) = (0.6, 0.5, 0.5, 1)
         _SpecShift ("Highlight Shift", Range(-1, 1)) = 0.15
         _RimColor ("Rim Fuzz Color", Color) = (1.0, 0.8, 0.85, 1)
+        _Stiffness ("Strand Stiffness", Range(0.2, 3)) = 1.2
+        // Written per renderer by ShowcaseFurDynamics (world space).
+        [HideInInspector] _FurInertia ("Motion Bend", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _FurSpin ("Spin Lag", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -42,6 +47,9 @@ Shader "ShaderShowcase/Fur"
             half4 _SpecColor;
             float _SpecShift;
             half4 _RimColor;
+            float _Stiffness;
+            float4 _FurInertia;
+            float4 _FurSpin;
         CBUFFER_END
 
         struct FurAttributes
@@ -57,16 +65,30 @@ Shader "ShaderShowcase/Fur"
         {
             float h = v.shell.x;
             normalWS = TransformObjectToWorldNormal(v.normalOS);
-            float3 positionWS = TransformObjectToWorld(v.positionOS.xyz);
-            float3 rootWS = positionWS;
-            positionWS += normalWS * _FurLength * h;
+            float3 rootWS = TransformObjectToWorld(v.positionOS.xyz);
+            float3 centerWS = TransformObjectToWorld(float3(0, 0, 0));
 
-            // Gravity and a travelling ruffle bend the outer shells.
+            // A travelling ruffle.
             float t = _Time.y;
             float ruffle = ValueNoise3D(rootWS * 3.0 + float3(t * 0.8, 0, t * 0.5)) - 0.5;
             float3 wind = float3(ruffle, 0, sin(t * 1.7 + rootWS.y * 4.0) * 0.5) * _WindStrength;
-            positionWS += (float3(0, -_Gravity, 0) + wind) * _FurLength * h * h;
-            return positionWS;
+
+            // Everything the strands feel, in world space: gravity (always down, however
+            // the object is turned), wind, and the inertia / drag of the object's motion.
+            // Spinning drags each strand back against its own tangential velocity.
+            float3 force = float3(0, -_Gravity, 0) + wind + _FurInertia.xyz
+                         - cross(_FurSpin.xyz, rootWS - centerWS);
+            float forceLen = length(force);
+            force *= forceLen > 4.0 ? 4.0 / forceLen : 1.0;
+
+            // The part across the skin bends the strand (more toward the tip); the part
+            // along the normal squashes it into the skin or stretches it out.
+            // N + tangent is never shorter than 1, so the normalize is always safe.
+            float along = dot(force, normalWS);
+            float3 across = force - normalWS * along;
+            float3 dir = normalize(normalWS + across * (h / _Stiffness));
+            float len = _FurLength * clamp(1.0 + along * 0.3 / _Stiffness, 0.55, 1.35);
+            return rootWS + dir * (len * h);
         }
 
         // Returns how much of this shell survives at this uv (<0 = clip).

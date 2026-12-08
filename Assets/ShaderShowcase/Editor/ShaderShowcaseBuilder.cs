@@ -272,8 +272,8 @@ namespace ShaderShowcase.EditorTools
                 ("Wind Grass", "Per-blade vertex wind • rolling gusts • interactive bending • back-lit blades",
                     "9,000 blades in one mesh. A scrolling world-space noise field drives gusts you can watch roll across the meadow; each blade bends with the square of its height. A glowing orb pushes blades aside through a global shader vector, and back light glows through the thin blades. The core trick behind open-world meadows.",
                     new Color(0.6f, 1.2f, 0.4f), true),
-                ("Shell Fur", "28 stacked shells • tapered strands • gravity & ruffle • Kajiya-Kay highlight",
-                    "The mesh is duplicated into 28 shells pushed out along the normal. Each shell keeps only pixels inside randomly-tall, tapering strands, so together they read as hair. Gravity and wind bend the outer shells, roots are darkened, and an anisotropic highlight runs along the strands. Used for creature fur, carpets and moss.",
+                ("Shell Fur", "28 stacked shells • tapered strands • gravity & inertia • drag it with the mouse",
+                    "The mesh is duplicated into 28 shells pushed out along the normal. Each shell keeps only pixels inside randomly-tall, tapering strands, so together they read as hair. Gravity always pulls the strands down, and a spring driven by the object's motion makes them lag, flop and wobble when it hops, spins or is dragged around (left-drag it and let go). Roots are darkened and an anisotropic highlight runs along the strands. Used for creature fur, carpets and moss.",
                     new Color(1.4f, 0.6f, 0.8f), false),
                 ("Refractive Ice", "Screen-space refraction • chromatic dispersion • parallax cracks • frost",
                     "Samples the scene behind the shard with an offset from the surface normal, splitting red, green and blue by different amounts for a prism fringe. Voronoi cracks are drawn at three fake depths so they appear to sit inside the ice, and fresnel-driven frost milks the edges. Typical of frozen biomes and ice spells.",
@@ -331,7 +331,8 @@ namespace ShaderShowcase.EditorTools
                     case 1:
                     {
                         var fur = Spawn("Fur Ball", furBall, mFur, ex.transform, Vector3.zero, Vector3.one * 1.3f);
-                        AddSpinner(fur, new Vector3(0, 20f, 0), 0.1f);
+                        // Hops about (and can be grabbed); the fur reacts to every move.
+                        fur.AddComponent<ShowcaseFurDynamics>();
                         // Little eyes so it reads as a creature.
                         foreach (float side in new[] { -1f, 1f })
                         {

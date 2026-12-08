@@ -116,7 +116,7 @@ namespace ShaderShowcase
             if (PressedPrev()) { Focus(FocusIndex < 0 ? count - 1 : FocusIndex - 1); AutoTour = false; any = true; }
             if (PressedTour()) { AutoTour = !AutoTour; _tourTimer = 0f; if (AutoTour) Focus(FocusIndex + 1); any = true; }
 
-            Vector2 drag = ReadDrag();
+            Vector2 drag = ShowcaseFurDynamics.IsGrabbing ? Vector2.zero : ReadDrag();
             if (drag.sqrMagnitude > 0f)
             {
                 _yawTarget += drag.x * 0.2f;

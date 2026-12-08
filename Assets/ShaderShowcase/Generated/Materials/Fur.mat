@@ -30,9 +30,12 @@ Material:
     - _Gravity: 0.35
     - _PatternScale: 3
     - _SpecShift: 0.15
+    - _Stiffness: 1.2
     - _Thickness: 1.15
     - _WindStrength: 0.25
     m_Colors:
+    - _FurInertia: {r: 0, g: 0, b: 0, a: 0}
+    - _FurSpin: {r: 0, g: 0, b: 0, a: 0}
     - _PatternColor: {r: 1, g: 0.92, b: 0.85, a: 1}
     - _RimColor: {r: 1, g: 0.8, b: 0.85, a: 1}
     - _RootColor: {r: 0.24999997, g: 0.07999996, b: 0.11999995, a: 1}

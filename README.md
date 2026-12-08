@@ -31,7 +31,7 @@ A playable gallery of 45 hand-written HLSL shaders inspired by techniques used i
 
 ## Exhibits
 
-- **Centre & inner rings:** iridescent crystal, toon / cel shading, hologram, dissolve / burn, energy shield, molten lava, dimensional portal, wind grass, shell fur, refractive ice, black hole, liquid metal, volumetric fireball, topographic scanner, potion flask
+- **Centre & inner rings:** iridescent crystal, toon / cel shading, hologram, dissolve / burn, energy shield, molten lava, dimensional portal, wind grass, shell fur (hops, and you can drag it: the strands react to gravity and inertia), refractive ice, black hole, liquid metal, volumetric fireball, topographic scanner, potion flask
 - **Islands:** deformable snow, desert sand, holographic foil, rain-soaked street, soap bubbles, wireframe build
 - **Outer islands:** water caustics, toon fire, glass & refraction, interior mapping, electric arcs, ink hatching
 - **Hell:** infernal summoning circle, heat haze, corruption
