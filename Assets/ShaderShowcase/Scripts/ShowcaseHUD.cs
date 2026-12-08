@@ -7,6 +7,7 @@ namespace ShaderShowcase
     {
         public ShowcaseCamera showcaseCamera;
         public bool visible = true;
+        public string heading = "SHADER SHOWCASE";
 
         GUIStyle _title, _sub, _body, _item, _itemActive, _hint, _panel;
         Texture2D _panelTex;
@@ -48,7 +49,7 @@ namespace ShaderShowcase
             // Exhibit list.
             var exhibits = showcaseCamera.Exhibits;
             GUILayout.BeginArea(new Rect(20, 20, 330, 60 + exhibits.Length * 22), _panel);
-            GUILayout.Label("SHADER SHOWCASE", _title);
+            GUILayout.Label(heading, _title);
             GUILayout.Space(6);
             for (int i = 0; i < exhibits.Length; i++)
                 GUILayout.Label($"{i + 1}.  {exhibits[i].title}", i == showcaseCamera.FocusIndex ? _itemActive : _item);

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ArenaFloor
+  m_Shader: {fileID: 4800000, guid: 26aa845cb211d46b49b3eb7abc629086, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _GroovePulse: 0.25
+    - _Radius: 0.5
+    - _RingSpacing: 3
+    - _Slabs: 12
+    - _Smoothness: 0.86
+    m_Colors:
+    - _BaseColor: {r: 0.035, g: 0.035, b: 0.049999982, a: 1}
+    - _BaseColor2: {r: 0.059999965, g: 0.049999982, b: 0.07999996, a: 1}
+    - _GrooveColor: {r: 0.1, g: 0.22, b: 0.8, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

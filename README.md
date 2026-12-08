@@ -42,6 +42,32 @@ A playable gallery of 45 hand-written HLSL shaders inspired by techniques used i
 - **Under the sea:** full-screen underwater effect (dive at the red buoy): absorption fog, caustics, light shafts, Snell's window
 - **Environment:** stylised Gerstner ocean, procedural aurora night sky
 
+## VFX & particles scene
+
+A second scene of nine particle-system set pieces arranged around a moonlit arena under a nebula sky. Every effect is a Shuriken particle system driven by custom HLSL particle shaders (no textures), with sub-emitters, trails, collisions, particle lights, distortion and HDR bloom.
+
+![VFX overview](Screenshots/vfx-overview.png)
+
+| | | |
+|---|---|---|
+| ![Particle galaxy](Screenshots/vfx-galaxy.png) | ![Campfire](Screenshots/vfx-campfire.png) | ![Explosion](Screenshots/vfx-explosion.png) |
+| ![Plasma core](Screenshots/vfx-plasma-core.png) | ![Holy light pillar](Screenshots/vfx-holy-pillar.png) | ![Fire tornado](Screenshots/vfx-fire-tornado.png) |
+| ![Ice nova](Screenshots/vfx-ice-nova.png) | ![Meteor shower](Screenshots/vfx-meteor-shower.png) | ![Fireworks](Screenshots/vfx-fireworks.png) |
+
+**Open it:** open `Assets/Scenes/VfxShowcase.unity` → press Play. Same controls as above. Rebuild it with **Tools ▸ VFX Showcase ▸ Build VFX Scene**.
+
+- **Particle galaxy:** 14,000 stars on density-wave ellipse orbits (rotated ellipses make the spiral arms), placed each frame with `SetParticles`, above a projector beam
+- **Campfire:** noise-eroded teardrop flames on a black-body ramp, lit smoke with ember under-glow, twinkling embers with trails, cracked glowing ember bed
+- **Explosion:** flash, fireball, rolling smoke, sparks, trailing mesh debris, ground and air shockwaves (screen-space distortion with chromatic split), scorch decal, light pulse
+- **Plasma core:** domain-warped plasma orb and atmosphere shell, gyroscope rings, crystal pylons with lightning arcs, inflowing energy
+- **Holy light pillar:** twisting streaked light columns, spiral ribbons, rising motes, ground ripples, rotating rune circle
+- **Fire tornado:** lathe-mesh fire funnel, spiralling flames, embers and dust, scorched ground
+- **Ice nova:** looping burst of refractive ice shards (mesh particles) that shatter away, frost wave, mist, glints and snowfall
+- **Meteor shower:** meteors with fire and smoke trails that collide with the floor and spawn impact flashes with lights, sparks, dust, shock rings and cooling scorch marks
+- **Fireworks:** rockets with glitter trails bursting into colour-inherited peonies with trails, crackle and smoke
+
+Shared shader techniques: soft particles from scene depth, premultiplied alpha with an additive/alpha blend control, packed custom vertex streams (age, random), a lit PBR arena floor with travelling groove pulses, and a realtime box-projected reflection probe so the floor mirrors the effects.
+
 ## Layout
 
 - `Assets/ShaderShowcase/Shaders/`: all shaders (plus `ShowcaseNoise.hlsl`, `ShowcaseShadow.hlsl`)
@@ -49,3 +75,7 @@ A playable gallery of 45 hand-written HLSL shaders inspired by techniques used i
 - `Assets/ShaderShowcase/Editor/ShaderShowcaseBuilder.cs`: builds the whole scene procedurally (**Tools ▸ Shader Showcase ▸ Build Showcase Scene**)
 - `Assets/ShaderShowcase/Editor/ShowcaseCinematicBuilder.cs`: builds the cinematic scene and its Timeline (custom shot track: `ShowcaseShotTrack`, `ShowcaseShotClip`, `ShowcaseCinematicRig`)
 - `Assets/ShaderShowcase/Generated/`: meshes and materials produced by the builder
+- `Assets/VfxShowcase/Shaders/`: VFX particle and environment shaders (shared helpers in `VfxCommon.hlsl`)
+- `Assets/VfxShowcase/Scripts/`: galaxy simulation, light/material pulse and lightning arc helpers
+- `Assets/VfxShowcase/Editor/VfxShowcaseBuilder.cs`: builds the VFX scene and every particle system procedurally
+- `Assets/VfxShowcase/Generated/`: meshes, materials, post-processing profile and particle light prefab produced by the builder
