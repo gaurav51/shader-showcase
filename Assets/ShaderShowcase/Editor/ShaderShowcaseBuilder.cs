@@ -580,6 +580,7 @@ namespace ShaderShowcase.EditorTools
             camData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             camData.requiresDepthTexture = true;
             camData.requiresColorTexture = true;
+            camData.stopNaN = true; // one bad pixel would otherwise bloom into a white blob
             var showcaseCam = camGo.AddComponent<ShowcaseCamera>();
             showcaseCam.overviewDistance = 72f;
             showcaseCam.overviewPitch = 28f;

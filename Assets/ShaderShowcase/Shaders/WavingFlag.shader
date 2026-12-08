@@ -36,6 +36,7 @@ Shader "ShaderShowcase/WavingFlag"
         // Displacement (z) and droop (y) for a point on the flag; uv in 0..1.
         float3 FlagOffset(float2 uv)
         {
+            uv = saturate(uv);   // normals sample just past the edges; pow() of a negative is NaN
             float t = _Time.y * _WindSpeed;
             float gust = ValueNoise2D(float2(_Time.y * 0.35, 1.7));
             float amp = _Amplitude * (0.5 + gust) * pow(uv.x, 0.9);
@@ -82,7 +83,8 @@ Shader "ShaderShowcase/WavingFlag"
                 float e = 0.01;
                 float3 du = FlagPos(uv + float2(e, 0)) - FlagPos(uv - float2(e, 0));
                 float3 dv = FlagPos(uv + float2(0, e)) - FlagPos(uv - float2(0, e));
-                float3 n = normalize(cross(dv, du));
+                float3 n = cross(dv, du);
+                n = dot(n, n) > 1e-12 ? normalize(n) : float3(0, 0, -1);
                 float3 off = FlagOffset(uv);
                 float3 offL = FlagOffset(uv - float2(0.04, 0)), offR = FlagOffset(uv + float2(0.04, 0));
                 o.fold = saturate((offL.z + offR.z - 2.0 * off.z) * 12.0 / max(_Amplitude, 1e-3)); // concave = in a fold
