@@ -1,5 +1,7 @@
 # Shader Showcase (Unity 6 · URP)
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/gauravsharma51)
+
 A playable gallery of 45 hand-written HLSL shaders inspired by techniques used in modern games, laid out on islands in a stylised ocean, plus a second scene of seventeen particle VFX set pieces (see [VFX & particles scene](#vfx--particles-scene)).
 
 ![Overview](Screenshots/overview.png)
@@ -102,3 +104,7 @@ Shared shader techniques: soft particles from scene depth, premultiplied alpha w
 - `Assets/VfxShowcase/Scripts/`: galaxy simulation, light/material pulse, lightning (arcs and storm bolts), shield-hit and teleport helpers
 - `Assets/VfxShowcase/Editor/VfxShowcaseBuilder.cs` (+ `VfxShowcaseBuilder.Outer.cs` for the outer ring): builds the VFX scene and every particle system procedurally
 - `Assets/VfxShowcase/Generated/`: meshes, materials, post-processing profile and particle light prefab produced by the builder
+
+## Support
+
+If these shaders and effects help you or you just enjoy them, you can [buy me a coffee](https://buymeacoffee.com/gauravsharma51). It keeps new effects and breakdowns coming. ☕
