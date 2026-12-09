@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4803226627213148752}
   - component: {fileID: 4687840822293764889}
-  - component: {fileID: -334411636350399521}
+  - component: {fileID: -6382951570435802636}
   m_Layer: 0
   m_Name: ParticleLightTemplate
   m_TagString: Untagged
@@ -98,7 +98,7 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
---- !u!114 &-334411636350399521
+--- !u!114 &-6382951570435802636
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
