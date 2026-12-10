@@ -112,27 +112,16 @@ namespace AfterlifeShowcase
                 _hint);
         }
 
+        static readonly int[] RomanValues = { 40, 10, 9, 5, 4, 1 };
+        static readonly string[] RomanSymbols = { "XL", "X", "IX", "V", "IV", "I" };
+
         static string ToRoman(int n)
         {
-            switch (n)
-            {
-                case 1: return "I";
-                case 2: return "II";
-                case 3: return "III";
-                case 4: return "IV";
-                case 5: return "V";
-                case 6: return "VI";
-                case 7: return "VII";
-                case 8: return "VIII";
-                case 9: return "IX";
-                case 10: return "X";
-                case 11: return "XI";
-                case 12: return "XII";
-                case 13: return "XIII";
-                case 14: return "XIV";
-                case 15: return "XV";
-                default: return n.ToString();
-            }
+            if (n <= 0 || n >= 50) return n.ToString();
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < RomanValues.Length; i++)
+                while (n >= RomanValues[i]) { sb.Append(RomanSymbols[i]); n -= RomanValues[i]; }
+            return sb.ToString();
         }
 
         void OnDestroy()

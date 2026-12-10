@@ -126,6 +126,62 @@ namespace AfterlifeShowcase.EditorTools
                 notes = "Two beings of light (tapered capsules and a halo, drawn as volumetric glow) drift together over the clouds with a glowing thread between their hands. On the realm's own 42 s clock their hands meet, they embrace, and their light rises as a double helix into a heart filled with a kaleidoscope.",
                 soul = new Color(2.6f, 1.2f, 1.5f), flash = new Color(2.8f, 2.2f, 2.4f),
             },
+            new RealmDef
+            {
+                shader = "Afterlife/Inferno", material = "Inferno",
+                title = "Inferno", subtitle = "The nine circles of hell",
+                notes = "From the rim you look down a vast funnel: nine terraces (a heightfield in polar coordinates), a river of fire on every ledge with flames licking up, burning hotter the deeper you look, until the very bottom, which is a frozen lake. Embers rise into a sky of smoke.",
+                soul = new Color(2.8f, 0.8f, 0.2f), flash = new Color(3.0f, 0.9f, 0.2f),
+            },
+            new RealmDef
+            {
+                shader = "Afterlife/Lake Of Fire", material = "LakeOfFire",
+                title = "The Lake Of Fire", subtitle = "Where the flames never die",
+                notes = "A burning lake of cracked, glowing crust under a cavern hung with stalactites. Towering fire whirls are ray-marched as volumetric fire: twisted fbm density coloured by a blackbody ramp, so you see inside the flame.",
+                soul = new Color(3.0f, 1.0f, 0.2f), flash = new Color(3.0f, 1.4f, 0.4f),
+            },
+            new RealmDef
+            {
+                shader = "Afterlife/Elysium", material = "Elysium",
+                title = "Elysium", subtitle = "The fields of the blessed",
+                notes = "Soft golden hills speckled with flowers, rivers of liquid light along the valleys, islands floating in the sky with waterfalls of light, a rainbow 42 degrees from the point opposite the sun, and lanterns of souls rising.",
+                soul = new Color(2.6f, 2.0f, 1.0f), flash = new Color(2.8f, 2.6f, 2.0f),
+            },
+            new RealmDef
+            {
+                shader = "Afterlife/Paradise", material = "Paradise",
+                title = "Paradise", subtitle = "The celestial rose",
+                notes = "An immense white rose rises around you in sixteen tiers, every petal full of shining souls (each tier a cylinder hit analytically by the ray). Overhead, a single point of light is circled by nine spinning rings of angels, the inner ones fastest.",
+                soul = new Color(2.8f, 2.5f, 1.8f), flash = new Color(3.0f, 2.9f, 2.6f),
+            },
+            new RealmDef
+            {
+                shader = "Afterlife/Genesis", material = "Genesis",
+                title = "Genesis", subtitle = "Many souls making a new universe",
+                notes = "On a 46 s clock: souls stream in from all around and spiral into a glowing disk, collapse into one beating point, and burst in a big bang. A shell of light sweeps past you, and inside it a cosmic web forms and spiral galaxies ignite and drift apart as space expands.",
+                soul = new Color(2.2f, 1.8f, 2.8f), flash = new Color(3.0f, 3.0f, 3.0f),
+            },
+            new RealmDef
+            {
+                shader = "Afterlife/Maximum Entropy", material = "MaximumEntropy",
+                title = "Maximum Entropy", subtitle = "Disorder only grows, until everything is the same",
+                notes = "The second law of thermodynamics on a 40 s clock: a hot half and a cold half meet along a clean line, particles in a perfect lattice. Stirring folds the line into ever finer filaments, diffusion blurs them, particles random-walk with a spread growing like sqrt(t), and the sky relaxes to one even grey.",
+                soul = new Color(1.2f, 1.1f, 1.3f), flash = new Color(1.8f, 1.7f, 1.9f),
+            },
+            new RealmDef
+            {
+                shader = "Afterlife/No Energy Gradients", material = "NoEnergyGradients",
+                title = "No Energy Gradients", subtitle = "Without a difference, nothing can happen",
+                notes = "A thermal-camera sky: a hot star, the cold void, isotherm lines. Energy flowing from hot to cold turns a great wheel, a heat engine. The temperature difference decays exponentially: the isotherms vanish, the star cools to match everything else, the flow fades and the wheel winds down and stops.",
+                soul = new Color(1.6f, 0.8f, 0.6f), flash = new Color(2.0f, 1.5f, 1.2f),
+            },
+            new RealmDef
+            {
+                shader = "Afterlife/Endless Expansion", material = "EndlessExpansion",
+                title = "Endless Expansion", subtitle = "Dark energy, and the big freeze",
+                notes = "Space expands faster and faster (scale factor exp(k t^1.6)): a grid of space stretches outward, galaxies shrink, redden and slip past the cosmic horizon one by one, and the afterglow fades. Only our own galaxy, bound by gravity, remains, ageing alone in the dark as its stars burn out.",
+                soul = new Color(1.4f, 0.6f, 0.5f), flash = new Color(1.6f, 1.6f, 2.0f),
+            },
         };
 
         [MenuItem("Tools/Afterlife/Build Afterlife Scene")]

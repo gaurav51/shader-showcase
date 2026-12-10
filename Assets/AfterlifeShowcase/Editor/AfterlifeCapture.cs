@@ -9,7 +9,7 @@ namespace AfterlifeShowcase.EditorTools
 {
     /// <summary>
     /// Renders README screenshots of the Afterlife scene: one still per realm plus an overview grid
-    /// of the first twelve (4 x 3). The capture loop is shared with the Psychedelics scene.
+    /// of all of them (6 x 4). The capture loop is shared with the Psychedelics scene.
     /// Each realm is posed at a chosen dream time, trip and head angle so the stills are repeatable.
     /// Menu: Tools > Afterlife > Capture Screenshots
     /// </summary>
@@ -40,6 +40,14 @@ namespace AfterlifeShowcase.EditorTools
             new Pose(6f, 0.35f, 0f, 6f),
             new Pose(13f, 0.4f),
             new Pose(10f, 0.3f, 0f, -6f, 0f, 33f),
+            new Pose(12f, 0.4f),
+            new Pose(10f, 0.4f, 0f, -3f),
+            new Pose(14f, 0.35f, 0f, -4f),
+            new Pose(10f, 0.4f, 0f, -38f),
+            new Pose(10f, 0.4f, 0f, 0f, 0f, 30f),
+            new Pose(10f, 0.4f, 0f, 0f, 0f, 20f),
+            new Pose(10f, 0.4f, 0f, 0f, 0f, 4f),
+            new Pose(10f, 0.4f, 0f, 0f, 0f, 16f),
         };
 
         [MenuItem("Tools/Afterlife/Capture Screenshots")]
@@ -52,7 +60,7 @@ namespace AfterlifeShowcase.EditorTools
         public static void Capture() => Capture(null);
 
         /// <summary>Capture all realms, or only the given index (for quick iteration).</summary>
-        public static void Capture(int? only) => CaptureScene(AfterlifeBuilder.ScenePath, "afterlife", Poses, only, 4, 3);
+        public static void Capture(int? only) => CaptureScene(AfterlifeBuilder.ScenePath, "afterlife", Poses, only, 6, 4);
 
         /// <summary>Capture every realm of a journey scene (or just one) to Screenshots/prefix-*.png.</summary>
         public static void CaptureScene(string scenePath, string prefix, Pose[] poses, int? only, int cols, int rows)
@@ -66,6 +74,7 @@ namespace AfterlifeShowcase.EditorTools
 
             const int w = 1920, h = 1080, tw = 480, th = 270;
             var overview = new Texture2D(tw * cols, th * rows, TextureFormat.RGB24, false);
+            overview.SetPixels32(new Color32[tw * cols * th * rows]);   // empty tiles stay black
 
             for (int i = 0; i < rig.realms.Length; i++)
             {
