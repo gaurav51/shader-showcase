@@ -119,6 +119,18 @@ namespace Shader2DShowcase.EditorTools
                 case "Top-Down Ocean": pointer = new Vector4(0.56f, 0.3f, 1f, 0f); break;
                 case "Fog of War": pointer = new Vector4(0.32f, 0.36f, 1f, 0f); break;
                 case "Retro Palette Dither": pointer = new Vector4(0.42f, 0.5f, 1f, 0f); click = new Vector4(0.5f, 0.5f, 1000f, 1f); break;
+                case "Impact Flash": pointer = new Vector4(0.62f, 0.7f, 1f, 0f); click = new Vector4(0.5f, 0.62f, 0.22f, 1f); break;
+                case "Creeping Frost": click = new Vector4(0.5f, 0.22f, 1.6f, 1f); break;
+                case "Rain on Glass": pointer = new Vector4(0.32f, 0.58f, 1f, 0f); click = new Vector4(0.68f, 0.4f, 0.35f, 1f); break;
+                case "Arcane Sigil": pointer = new Vector4(0.68f, 0.62f, 1f, 0f); click = new Vector4(0.5f, 0.5f, 0.2f, 1f); break;
+                case "Plasma Globe": pointer = new Vector4(0.7f, 0.58f, 1f, 0f); break;
+                case "Synthwave Horizon": pointer = new Vector4(0.38f, 0.7f, 1f, 0f); click = new Vector4(0.5f, 0.2f, 0.45f, 1f); break;
+                case "Gradient Map": pointer = new Vector4(0.55f, 0.6f, 1f, 0f); click = new Vector4(0.5f, 0.5f, 0.35f, 1f); break;
+                case "Dash Ghosts": pointer = new Vector4(0.78f, 0.55f, 1f, 0f); click = new Vector4(0.5f, 0.5f, 0.12f, 1f); break;
+                case "Crescent Slash": pointer = new Vector4(0.72f, 0.62f, 1f, 0f); click = new Vector4(0.5f, 0.5f, 0.28f, 1f); break;
+                case "Bullet Curtain": pointer = new Vector4(0.62f, 0.28f, 1f, 0f); click = new Vector4(0.5f, 0.5f, 0.35f, 1f); break;
+                case "Iris Wipe": pointer = new Vector4(0.42f, 0.55f, 1f, 0f); click = new Vector4(0.5f, 0.5f, 0.15f, 1f); break;
+                case "Spirit Glade": pointer = new Vector4(0.66f, 0.78f, 1f, 0f); click = new Vector4(0.4f, 0.55f, 0.4f, 1f); break;
             }
             // Temporary material copies (the scene is not saved after capturing).
             foreach (var r in p.contentRenderers)

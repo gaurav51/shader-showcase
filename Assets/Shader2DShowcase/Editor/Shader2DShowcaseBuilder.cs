@@ -9,7 +9,7 @@ using UnityEngine.Rendering.Universal;
 namespace Shader2DShowcase.EditorTools
 {
     /// <summary>
-    /// Builds the "Shader2DShowcase" scene: an orthographic gallery wall of eighteen 2D shader
+    /// Builds the "Shader2DShowcase" scene: an orthographic gallery wall of thirty 2D shader
     /// exhibits (sprite effects, procedural FX and full-panel scenes). Every sprite is painted in
     /// code, so nothing is imported.
     /// Menu: Tools > 2D Shader Showcase > Build 2D Shader Scene
@@ -23,7 +23,7 @@ namespace Shader2DShowcase.EditorTools
         public const string ScenePath = "Assets/Scenes/Shader2DShowcase.unity";
 
         public const int Columns = 6;
-        public const int Rows = 3;
+        public const int Rows = 5;
         public const float SpacingX = 4.8f;
         public const float SpacingY = 5.3f;
         public const float FrameSize = 4.2f;
@@ -71,6 +71,9 @@ namespace Shader2DShowcase.EditorTools
             var city = SaveSprite("NightCity", Shader2DSpritePainter.NightCity(), wrap: TextureWrapMode.Repeat);
             var dungeon = SaveSprite("DungeonMap", Shader2DSpritePainter.DungeonMap());
             var hex = SaveSprite("HexMosaic", Shader2DSpritePainter.HexMosaic());
+            var sword = SaveSprite("Sword", Shader2DSpritePainter.Sword());
+            var potion = SaveSprite("Potion", Shader2DSpritePainter.Potion());
+            var hero = SaveSprite("Hero", Shader2DSpritePainter.Hero());
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             s_Quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
@@ -81,7 +84,7 @@ namespace Shader2DShowcase.EditorTools
             RenderSettings.fog = false;
 
             // ---------- Backdrop ----------
-            var backdrop = Quad("Gallery Backdrop", null, M("Shader2D/Gallery Backdrop", "GalleryBackdrop"), new Vector3(0f, 0f, 5f), new Vector2(90f, 56f));
+            var backdrop = Quad("Gallery Backdrop", null, M("Shader2D/Gallery Backdrop", "GalleryBackdrop"), new Vector3(0f, 0f, 5f), new Vector2(100f, 72f));
             backdrop.GetComponent<MeshRenderer>().sortingOrder = -100;
 
             s_FrameMat = M("Shader2D/Panel Frame", "PanelFrame", m => m.SetFloat("_Inner", ContentSize * 0.5f / FrameSize));
@@ -204,6 +207,90 @@ namespace Shader2DShowcase.EditorTools
                     "The angle is folded into one mirrored wedge, which is zoomed, rotated and filled with animated Voronoi glass over warped noise, so every wedge repeats the same pattern. Lead lines come from the cell border distance.",
                     "Move the pointer left and right to change the segment count.");
                 AddQuad(p, M("Shader2D/Kaleidoscope", "Kaleidoscope"));
+            }
+
+            // ---------- Row 4 ----------
+            {
+                var p = Panel(i++, "Impact Flash", "Hit flash • chromatic split • radial cracks • shock ring",
+                    "A click dumps a white flash that falls off from the impact point and splits the colour channels along the hit vector. Radial cracks are contours of polar fbm, kept only where a second noise says the fracture branched, and a shock ring races outward.",
+                    "It strikes on its own. Click the blade to hit that spot. Hover to light the edge.");
+                var r = AddSprite(p, sword, M("Shader2D/Sprite Impact", "ImpactFlash"), ContentSize * 0.96f);
+                p.contentSize = new Vector2(r.bounds.size.x, r.bounds.size.y);
+            }
+            {
+                var p = Panel(i++, "Creeping Frost", "Noise threshold • Voronoi facets • refractive frost",
+                    "A threshold sweeps through fbm plus distance from an origin, so frost claims the sprite from that point and then thaws. Frozen pixels take a cold tint, Voronoi crystal facets and hairline borders, and the texture lookup is nudged so the ice refracts.",
+                    "Hover to thaw a hole. Click to freeze from that spot.");
+                var r = AddSprite(p, potion, M("Shader2D/Sprite Frost", "SpriteFrost"), ContentSize * 0.96f);
+                p.contentSize = new Vector2(r.bounds.size.x, r.bounds.size.y);
+            }
+            {
+                var p = Panel(i++, "Rain on Glass", "Spherical drop lenses • trails • dry-glass blur",
+                    "Each grid cell may hold a drop: a spherical lens with a tapering trail, and the lens normal refracts the picture behind the glass. Dry glass is a five-tap blur; wet pixels stay sharp. A wipe clears a hole around the pointer.",
+                    "Hover to wipe the glass. Click to throw a ripple.");
+                AddQuad(p, M("Shader2D/Rain on Glass", "RainOnGlass", m => m.SetTexture("_MainTex", city.texture)));
+            }
+            {
+                var p = Panel(i++, "Arcane Sigil", "Counter-rotating rings • hashed rune tablets • hexagram",
+                    "Rings and tick marks spin in opposite directions. Eight rune tablets ride the outer ring; each one is a handful of bars and a dot whose layout is hashed, and the whole set swaps every few seconds. Two triangles chase each other into a hexagram while a beam tracks the pointer.",
+                    "Hover to aim the beam. Click to flash the circle.");
+                AddQuad(p, M("Shader2D/Arcane Sigil", "ArcaneSigil"));
+            }
+            {
+                var p = Panel(i++, "Plasma Globe", "Pinned jagged filaments • fresnel glass • inner gas",
+                    "Each arc is the distance to a noise-displaced line pinned at the electrode and at a point on the glass. One filament is dragged to the pointer, and a click yanks every arc there for a flash. The shell is a fresnel rim and a hard highlight over slow inner gas.",
+                    "Hover to pull a filament. Click to flash the globe.");
+                AddQuad(p, M("Shader2D/Plasma Globe", "PlasmaGlobe"));
+            }
+            {
+                var p = Panel(i++, "Synthwave Horizon", "Banded sun • ridge silhouettes • perspective grid",
+                    "The sun is a disc with horizontal cuts that thicken toward its base. Two fbm ridges sit on the horizon with neon rims. Below it, grid coordinates are divided by distance to the horizon so the lines converge, and they scroll toward the camera.",
+                    "Hover to slide the sun. Click to send a pulse down the road.");
+                AddQuad(p, M("Shader2D/Synthwave Grid", "SynthwaveGrid"));
+            }
+
+            // ---------- Row 5: techniques from 2D games ----------
+            {
+                var p = Panel(i++, "Gradient Map", "Luminance ramp • palette wipe • status recolor",
+                    "The sprite is reduced to brightness and pushed through a colour ramp, the way action platformers recolor a character for a curse, a burn or a buff. A wipe swaps to the next ramp. Four ramps cycle, and a dark outline keeps the silhouette readable.",
+                    "Click to jump to the next palette. Hover to flare the highlights.");
+                var r = AddSprite(p, hero, M("Shader2D/Sprite Gradient Map", "GradientMap"), ContentSize * 0.96f);
+                p.contentSize = new Vector2(r.bounds.size.x, r.bounds.size.y);
+            }
+            {
+                var p = Panel(i++, "Dash Ghosts", "Lunge offset • squashed afterimages • tinted silhouettes",
+                    "The sprite is pushed along an aim vector and squashed on that axis, and four earlier positions are drawn behind it as flat-coloured silhouettes. That is the readable dash used by precision platformers. It lunges on a loop.",
+                    "Hover to aim the dash. Click to lunge that way.");
+                var r = AddSprite(p, hero, M("Shader2D/Sprite Dash Ghost", "DashGhost"), ContentSize * 0.96f);
+                p.contentSize = new Vector2(r.bounds.size.x, r.bounds.size.y);
+            }
+            {
+                var p = Panel(i++, "Crescent Slash", "Sweeping arc • hot leading edge • three-hit combo",
+                    "Each swing is a thick arc whose coverage comes from radius and wrapped angle. The leading edge stays white-hot and the trail cools to red. A click plays three alternating swings; otherwise one slow slash keeps turning.",
+                    "Hover to aim. Click for a three-hit combo.");
+                AddQuad(p, M("Shader2D/Crescent Slash", "CrescentSlash"));
+            }
+            {
+                var p = Panel(i++, "Bullet Curtain", "Spiral volley • aimed stream • bomb clear",
+                    "A spiral of shots orbits out of a core, and a second stream bends toward the pointer, which is drawn as the player's hitbox and graze ring. A click sends a bomb ring that erases every bullet it overtakes.",
+                    "Hover to move. Click to bomb.");
+                AddQuad(p, M("Shader2D/Danmaku", "Danmaku"));
+            }
+            {
+                var p = Panel(i++, "Iris Wipe", "Circular mask • pixelated edge • two-scene swap",
+                    "Two pictures trade places through a circle. The boundary is smooth, then crumbs into pixels right on the edge, which is how a lot of 2D games cut from one room to the next. The circle breathes open and shut.",
+                    "Hover to place the iris. Click to punch it open.");
+                AddQuad(p, M("Shader2D/Iris Wipe", "IrisWipe", m =>
+                {
+                    m.SetTexture("_MainTex", city.texture);
+                    m.SetTexture("_NextTex", sunset.texture);
+                }));
+            }
+            {
+                var p = Panel(i++, "Spirit Glade", "Silhouette occlusion • ray-marched shafts • wisp",
+                    "Tree canopies and a noisy ground are a signed distance. Shafts are angular bands, and seven steps toward the lamp throw away any light that hits solid scenery on the way. A wisp idles in the beam until a click plants it.",
+                    "Hover to carry the lamp. Click to leave a wisp.");
+                AddQuad(p, M("Shader2D/Spirit Glade", "SpiritGlade"));
             }
 
             // ---------- Camera, post FX, HUD ----------

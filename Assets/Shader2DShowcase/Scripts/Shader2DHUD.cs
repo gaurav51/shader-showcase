@@ -11,7 +11,7 @@ namespace Shader2DShowcase
         public Shader2DGalleryCamera galleryCamera;
         public bool visible = true;
         public string heading = "2D SHADERS";
-        public string subheading = "Eighteen hand-written HLSL effects for sprites and quads";
+        public string subheading = "Thirty hand-written HLSL effects for sprites and quads";
 
         GUIStyle _title, _sub, _body, _hintStyle, _item, _itemActive, _caption, _captionActive, _panel, _interact, _header;
         Texture2D _panelTex;

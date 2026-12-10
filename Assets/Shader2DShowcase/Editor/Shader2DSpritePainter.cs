@@ -550,6 +550,138 @@ namespace Shader2DShowcase.EditorTools
             return cv;
         }
 
+        // ------------------------------------------------------------------ sword
+
+        static float SwordBlade(Vector2 p)
+        {
+            const float y0 = 0.32f, y1 = 0.90f;
+            if (p.y >= y1) return (p - new Vector2(0.5f, y1)).magnitude;
+            float t = Mathf.Clamp01((p.y - y0) / (y1 - y0));
+            float halfW = Mathf.Lerp(0.05f, 0.0f, t);
+            float dx = Mathf.Abs(p.x - 0.5f) - halfW;
+            if (p.y < y0) return Mathf.Max(dx, y0 - p.y);
+            return dx;
+        }
+
+        public static Canvas2D Sword(int size = 512)
+        {
+            var cv = new Canvas2D(size, size);
+            cv.Draw(p =>
+            {
+                float d = SwordBlade(p);
+                float edge = Mathf.Abs(p.x - 0.5f) / 0.05f;
+                var steel = Lerp(Rgb(0.78f, 0.84f, 0.92f), Rgb(0.28f, 0.32f, 0.4f), Mathf.Clamp01(edge));
+                steel = Lerp(steel, Rgb(0.55f, 0.6f, 0.7f), Smooth(0.32f, 0.9f, p.y) * 0.35f);
+                return (d, steel);
+            });
+            // Cutting edge.
+            cv.Draw(p =>
+            {
+                float d = Mathf.Abs(SwordBlade(p)) - 0.0035f;
+                float clip = Mathf.Max(0.34f - p.y, p.y - 0.885f);
+                return (Mathf.Max(d, clip), Rgb(0.92f, 0.96f, 1f, 0.85f));
+            });
+            // Fuller.
+            cv.Draw(p =>
+            {
+                float d = Mathf.Abs(p.x - 0.5f) - 0.007f;
+                float clip = Mathf.Max(0.4f - p.y, p.y - 0.78f);
+                return (Mathf.Max(d, clip), Rgb(0.12f, 0.14f, 0.18f, 0.7f));
+            });
+            // Crossguard, grip, pommel, gem.
+            cv.Shape(p => RoundBox(p, new Vector2(0.5f, 0.315f), new Vector2(0.16f, 0.02f), 0.012f),
+                p => Lerp(Rgb(0.55f, 0.32f, 0.08f), Rgb(1f, 0.82f, 0.35f), (p.y - 0.29f) * 8f));
+            cv.Shape(p => RoundBox(p, new Vector2(0.5f, 0.24f), new Vector2(0.026f, 0.055f), 0.01f),
+                p => Lerp(Rgb(0.28f, 0.12f, 0.06f), Rgb(0.45f, 0.22f, 0.1f), Mathf.PerlinNoise(p.y * 40f, 0.2f)));
+            for (int i = 0; i < 4; i++)
+            {
+                float y = 0.205f + i * 0.024f;
+                cv.Shape(p => Mathf.Max(Mathf.Abs(p.y - y) - 0.0035f, Mathf.Abs(p.x - 0.5f) - 0.027f),
+                    p => Rgb(0.85f, 0.65f, 0.25f, 0.9f));
+            }
+            cv.Shape(p => Circle(p, new Vector2(0.5f, 0.165f), 0.042f),
+                p => Lerp(Rgb(0.45f, 0.28f, 0.08f), Rgb(1f, 0.86f, 0.4f), (p.y - 0.14f) * 6f));
+            cv.Shape(p => Circle(p, new Vector2(0.5f, 0.165f), 0.016f), p => Rgb(0.75f, 0.08f, 0.1f));
+            cv.Shape(p => Circle(p, new Vector2(0.494f, 0.172f), 0.005f), p => Rgb(1f, 0.7f, 0.7f, 0.8f));
+            return cv;
+        }
+
+        // ------------------------------------------------------------------ potion
+
+        static float PotionBody(Vector2 p) => Ellipse(p, new Vector2(0.5f, 0.40f), new Vector2(0.20f, 0.26f));
+        static float PotionNeck(Vector2 p) => RoundBox(p, new Vector2(0.5f, 0.68f), new Vector2(0.055f, 0.09f), 0.02f);
+        static float PotionBottle(Vector2 p) => Mathf.Min(PotionBody(p), PotionNeck(p));
+
+        public static Canvas2D Potion(int size = 512)
+        {
+            var cv = new Canvas2D(size, size);
+            const float fill = 0.50f;
+            float Liquid(Vector2 p) => Mathf.Max(PotionBody(p) + 0.016f, p.y - fill);
+
+            cv.Draw(p =>
+            {
+                float d = Liquid(p);
+                float t = Mathf.Clamp01((fill - p.y) / 0.32f);
+                var col = Lerp(Rgb(0.25f, 0.95f, 0.45f), Rgb(0.02f, 0.28f, 0.12f), t);
+                col = Mul(col, 0.9f + Mathf.PerlinNoise(p.x * 12f, p.y * 12f) * 0.2f);
+                return (d, col);
+            });
+            // Meniscus.
+            cv.Shape(p => Mathf.Max(Mathf.Abs(p.y - fill) - 0.005f, PotionBody(p) + 0.02f),
+                p => Rgb(0.7f, 1f, 0.8f, 0.85f));
+            // Bubbles inside the liquid.
+            cv.Shape(p => Mathf.Max(Circle(p, new Vector2(0.44f, 0.36f), 0.018f), Liquid(p)), p => Rgb(0.75f, 1f, 0.85f, 0.55f));
+            cv.Shape(p => Mathf.Max(Circle(p, new Vector2(0.56f, 0.30f), 0.012f), Liquid(p)), p => Rgb(0.8f, 1f, 0.9f, 0.45f));
+            cv.Shape(p => Mathf.Max(Circle(p, new Vector2(0.48f, 0.26f), 0.008f), Liquid(p)), p => Rgb(0.85f, 1f, 0.92f, 0.4f));
+            // Glass body and neck, then the rim, cork and label.
+            cv.Shape(p => PotionBottle(p) + 0.008f, p => Rgb(0.72f, 0.88f, 1f, 0.2f));
+            cv.Shape(p => Mathf.Abs(PotionBottle(p)) - 0.006f, p => Rgb(0.88f, 0.96f, 1f, 0.9f));
+            cv.Shape(p => RoundBox(p, new Vector2(0.5f, 0.80f), new Vector2(0.07f, 0.028f), 0.01f),
+                p => Lerp(Rgb(0.35f, 0.18f, 0.08f), Rgb(0.62f, 0.38f, 0.18f), (p.y - 0.77f) * 10f));
+            cv.Shape(p => Ellipse(p, new Vector2(0.40f, 0.52f), new Vector2(0.018f, 0.07f)), p => Rgb(1f, 1f, 1f, 0.55f));
+            cv.Draw(p =>
+            {
+                float d = Mathf.Max(RoundBox(p, new Vector2(0.5f, 0.38f), new Vector2(0.09f, 0.055f), 0.012f), PotionBody(p));
+                return (d, Rgb(0.93f, 0.9f, 0.8f, 0.92f));
+            });
+            cv.Shape(p => Mathf.Max(Circle(p, new Vector2(0.5f, 0.39f), 0.018f), PotionBody(p)), p => Rgb(0.15f, 0.55f, 0.3f));
+            return cv;
+        }
+
+        // ------------------------------------------------------------------ hero
+        // Value bands are deliberate: the gradient-map shader recolours by luminance.
+
+        public static Canvas2D Hero(int size = 512)
+        {
+            var cv = new Canvas2D(size, size);
+            cv.Shape(p => Ellipse(p, new Vector2(0.48f, 0.42f), new Vector2(0.2f, 0.26f)), p => Rgb(0.07f, 0.09f, 0.22f));
+            cv.Shape(p => RoundBox(p, new Vector2(0.46f, 0.27f), new Vector2(0.032f, 0.09f), 0.018f), p => Rgb(0.2f, 0.16f, 0.24f));
+            cv.Shape(p => RoundBox(p, new Vector2(0.56f, 0.27f), new Vector2(0.032f, 0.09f), 0.018f), p => Rgb(0.2f, 0.16f, 0.24f));
+            cv.Shape(p => RoundBox(p, new Vector2(0.46f, 0.18f), new Vector2(0.046f, 0.028f), 0.012f), p => Rgb(0.1f, 0.06f, 0.05f));
+            cv.Shape(p => RoundBox(p, new Vector2(0.56f, 0.18f), new Vector2(0.046f, 0.028f), 0.012f), p => Rgb(0.1f, 0.06f, 0.05f));
+            cv.Shape(p => Ellipse(p, new Vector2(0.51f, 0.45f), new Vector2(0.115f, 0.15f)), p => Rgb(0.62f, 0.13f, 0.16f));
+            cv.Shape(p => RoundBox(p, new Vector2(0.64f, 0.48f), new Vector2(0.055f, 0.026f), 0.018f), p => Rgb(0.82f, 0.58f, 0.44f));
+            cv.Shape(p => Circle(p, new Vector2(0.51f, 0.66f), 0.082f), p => Rgb(0.93f, 0.7f, 0.52f));
+            cv.Draw(p =>
+            {
+                float d = Mathf.Max(Circle(p, new Vector2(0.51f, 0.71f), 0.088f), 0.68f - p.y);
+                return (d, Rgb(0.28f, 0.12f, 0.08f));
+            });
+            cv.Shape(p => Circle(p, new Vector2(0.545f, 0.665f), 0.012f), p => Rgb(0.04f, 0.03f, 0.05f));
+            cv.Shape(p => Circle(p, new Vector2(0.549f, 0.67f), 0.004f), p => Rgb(1f, 1f, 1f));
+            cv.Shape(p => RoundBox(p, new Vector2(0.51f, 0.35f), new Vector2(0.11f, 0.016f), 0.008f), p => Rgb(0.95f, 0.74f, 0.22f));
+            cv.Draw(p =>
+            {
+                var a = new Vector2(0.66f, 0.5f);
+                var b = new Vector2(0.82f, 0.86f);
+                float t;
+                float d = Segment(p, a, b, out t) - Mathf.Lerp(0.016f, 0.002f, t);
+                return (d, Rgb(0.86f, 0.9f, 0.96f));
+            });
+            cv.Shape(p => Circle(p, new Vector2(0.645f, 0.48f), 0.02f), p => Rgb(0.9f, 0.68f, 0.22f));
+            return cv;
+        }
+
         // ------------------------------------------------------------------ hex mosaic
 
         public static Canvas2D HexMosaic(int size = 512)

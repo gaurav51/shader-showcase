@@ -2,7 +2,7 @@
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/gauravsharma51)
 
-A playable gallery of 45 hand-written HLSL shaders inspired by techniques used in modern games, laid out on islands in a stylised ocean, plus a second scene of particle VFX set pieces (see [VFX & particles scene](#vfx--particles-scene)) and a third, 2D scene of eighteen sprite and screen shaders (see [2D shaders scene](#2d-shaders-scene)).
+A playable gallery of 45 hand-written HLSL shaders inspired by techniques used in modern games, laid out on islands in a stylised ocean, plus a second scene of particle VFX set pieces (see [VFX & particles scene](#vfx--particles-scene)) and a third, 2D scene of thirty sprite and screen shaders (see [2D shaders scene](#2d-shaders-scene)).
 
 ![Overview](Screenshots/overview.png)
 
@@ -95,7 +95,7 @@ Shared shader techniques: soft particles from scene depth, premultiplied alpha w
 
 ## 2D shaders scene
 
-An orthographic gallery wall of eighteen 2D shaders: six sprite effects, six procedural FX panels and six whole-panel scenes. Every effect reacts to the pointer (hover and click), every sprite is painted in code by the builder (no imported art), and the shaders are unlit, premultiplied-alpha and untagged so they work on a `SpriteRenderer` or a quad with both the Universal and the 2D renderer.
+An orthographic gallery wall of thirty 2D shaders: ten sprite effects, ten procedural FX panels and ten whole-panel scenes. Every effect reacts to the pointer (hover and click), every sprite is painted in code by the builder (no imported art), and the shaders are unlit, premultiplied-alpha and untagged so they work on a `SpriteRenderer` or a quad with both the Universal and the 2D renderer.
 
 ![2D overview](Screenshots/2d-overview.png)
 
@@ -107,6 +107,10 @@ An orthographic gallery wall of eighteen 2D shaders: six sprite effects, six pro
 | ![Shockwave distortion](Screenshots/2d-shockwave-distortion.png) | ![Metaball lava lamp](Screenshots/2d-metaball-lava-lamp.png) | ![Liquid orb](Screenshots/2d-liquid-orb.png) |
 | ![Moonlit lake reflection](Screenshots/2d-moonlit-lake-reflection.png) | ![Top-down ocean](Screenshots/2d-top-down-ocean.png) | ![Fog of war](Screenshots/2d-fog-of-war.png) |
 | ![Retro palette dither](Screenshots/2d-retro-palette-dither.png) | ![CRT monitor](Screenshots/2d-crt-monitor.png) | ![Kaleidoscope](Screenshots/2d-kaleidoscope.png) |
+| ![Impact flash](Screenshots/2d-impact-flash.png) | ![Creeping frost](Screenshots/2d-creeping-frost.png) | ![Rain on glass](Screenshots/2d-rain-on-glass.png) |
+| ![Arcane sigil](Screenshots/2d-arcane-sigil.png) | ![Plasma globe](Screenshots/2d-plasma-globe.png) | ![Synthwave horizon](Screenshots/2d-synthwave-horizon.png) |
+| ![Gradient map](Screenshots/2d-gradient-map.png) | ![Dash ghosts](Screenshots/2d-dash-ghosts.png) | ![Crescent slash](Screenshots/2d-crescent-slash.png) |
+| ![Bullet curtain](Screenshots/2d-bullet-curtain.png) | ![Iris wipe](Screenshots/2d-iris-wipe.png) | ![Spirit glade](Screenshots/2d-spirit-glade.png) |
 
 **Open it:** open `Assets/Scenes/Shader2DShowcase.unity` → press Play. Click a panel to fly to it; once focused, clicks go to its shader. Rebuild it with **Tools ▸ 2D Shader Showcase ▸ Build 2D Shader Scene** and refresh these screenshots with **Capture Screenshots** in the same menu.
 
@@ -127,6 +131,10 @@ Sprite effects:
 - **Embossed gold & shine:** the sprite is a height map; central-difference normals are lit by the pointer, reflect a banded fake environment through a gold ramp and get a glint sweep and twinkling star sparkles
 - **Wind sway foliage:** a fragment-side UV shear weighted by height squared (base wave, noise gusts, per-blade flutter) that the pointer pushes aside
 - **Holographic foil card:** a tilt-driven rainbow broken up by a diamond emboss, foil masked to the frame and dark art, a glare band and facet glitter
+- **Impact flash:** the sprite slams to white on a timer (or wherever you click), with a chromatic split, cracks from the hit, and a shock ring; hover lights the outline
+- **Creeping frost:** a noise-and-distance threshold that ices a sprite with Voronoi facets, a cold tint and a refractive lookup, then thaws it (hover melts a hole)
+- **Gradient map:** luminance pushed through a status-effect ramp (curse, fire, poison, gold) with a wipe between palettes, the recolor used by action platformers
+- **Dash ghosts:** the sprite lunges and squashes along an aim vector, leaving tinted afterimages, the readable dash from precision platformers
 
 Procedural FX:
 
@@ -136,6 +144,10 @@ Procedural FX:
 - **Shockwave distortion:** gaussian-derivative ring displacement with a per-channel chromatic split over a hex mosaic
 - **Metaball lava lamp:** an inverse-square blob field shaded from its gradient inside a glass capsule; the pointer adds a blob
 - **Liquid orb:** a health-globe style flask whose fill and slosh run on a damped spring in C# (`Shader2DLiquidOrb`)
+- **Arcane sigil:** counter-rotating rings, tick marks and hashed rune tablets, a hexagram and a beam that tracks the pointer
+- **Plasma globe:** jagged filaments pinned at the electrode and the glass, one of them dragged to the pointer, over fresnel glass and inner gas
+- **Crescent slash:** a thick arc with a white leading edge and a cooling red trail; a click plays a three-hit combo
+- **Bullet curtain:** a spiral volley plus a stream aimed at the pointer's hitbox; a click sends a bomb ring that erases the bullets it passes
 
 Whole-panel scenes:
 
@@ -145,6 +157,10 @@ Whole-panel scenes:
 - **Retro palette dither:** pixel snapping, four 4-colour palettes and 4×4 Bayer dithering, with a before/after wipe
 - **CRT monitor:** barrel distortion, convergence error, scanlines, aperture grille, rolling bar, bezel and channel-change static
 - **Kaleidoscope:** polar folding into a mirrored wedge filled with animated Voronoi stained glass over warped noise
+- **Rain on glass:** spherical drop lenses with trails refract a picture; dry glass is a five-tap blur and the pointer wipes a clear patch
+- **Synthwave horizon:** a banded sun, two neon-rimmed ridges and a perspective grid that scrolls toward the camera (hover slides the sun)
+- **Iris wipe:** two scenes trade places through a circle with a pixelated edge, the room transition used across 2D games
+- **Spirit glade:** tree silhouettes eat shafts of light by stepping along the ray to the lamp, with a wisp you can plant (hover carries the lamp)
 
 ## Layout
 
