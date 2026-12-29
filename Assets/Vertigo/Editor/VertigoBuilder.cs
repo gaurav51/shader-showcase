@@ -223,11 +223,11 @@ namespace Vertigo.EditorTools
 
             // 8. hurdles taken at a run, with a bar to duck in the middle
             s = Begin("VAULT", "Run straight at the low walls, no buttons needed. Hold {slide} to get under the bar.", end, -95f, 14f);
-            s.Deck(0f, 0f, 25f, 6f, 42f);
-            foreach (float z in new[] { 11f, 18f, 25f, 40f }) s.Box(new Vector3(0f, 0.4f, z), new Vector3(5.6f, 1.1f, 0.6f), Slate, Ledge);     // 0.95 m
-            s.Box(new Vector3(0f, 2.85f, 32.5f), new Vector3(7.4f, 3.4f, 3f), Ivory);         // clearance 1.15 m
-            foreach (float x in new[] { -3.4f, 3.4f }) s.Box(new Vector3(x, 0.4f, 32.5f), new Vector3(0.6f, 1.6f, 3f), Slate);
-            end = s.Out(0f, 0f, 59f);
+            s.Deck(0f, 0f, 30f, 6f, 52f);
+            foreach (float z in new[] { 11f, 20f, 29f, 48f }) s.Box(new Vector3(0f, 0.4f, z), new Vector3(5.6f, 1.1f, 0.6f), Slate, Ledge);     // 0.95 m
+            s.Box(new Vector3(0f, 2.85f, 38f), new Vector3(7.4f, 3.4f, 3f), Ivory);         // clearance 1.15 m
+            foreach (float x in new[] { -3.4f, 3.4f }) s.Box(new Vector3(x, 0.4f, 38f), new Vector3(0.6f, 1.6f, 3f), Slate);
+            end = s.Out(0f, 0f, 69f);
 
             // 9. down through a glass floor, then off the floor below and up the far wall
             s = Begin("SLAM", "Press {slam} in the air to slam down, even through glass. Press {jump} the moment you hit to be launched.", end, -60f, 20f);
@@ -504,8 +504,11 @@ namespace Vertigo.EditorTools
             Part("Glider Lines", a.canopy, Save("Glider Lines", CanopyLines()), pale);
             a.canopy.gameObject.SetActive(false);
 
-            a.scarf = new[] { Line("Scarf A", go.transform, 1f, 1f, cloth), Line("Scarf B", go.transform, 0.11f, 0.05f, cloth) };
-            foreach (var l in a.scarf) { l.shadowCastingMode = ShadowCastingMode.On; l.generateLightingData = true; l.numCornerVertices = 2; }
+            var cape = new GameObject("Cape", typeof(MeshFilter), typeof(MeshRenderer));
+            cape.transform.SetParent(go.transform, false);
+            cape.GetComponent<MeshRenderer>().sharedMaterial = cloth;
+            a.cape = cape.AddComponent<RunnerCape>();
+            cape.SetActive(false);      // there to be worn, off by default
             return a;
         }
 

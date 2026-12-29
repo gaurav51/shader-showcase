@@ -100,7 +100,7 @@ namespace Vertigo
         public float BarAngle { get; private set; }     // degrees from hanging straight, positive with the feet ahead
         public float Shimmy { get; private set; }       // metres moved along the ledge, for hand over hand
         /// <summary>How far through a move that has an end, 0 to 1.</summary>
-        public float Progress => Mathf.Clamp01(State == Move.Mantle ? StateTime / _mantleTime : State == Move.Vault ? StateTime / _vaultTime : State == Move.Roll ? StateTime / rollTime : 0f);
+        public float Progress => Mathf.Clamp01(State == Move.Mantle ? StateTime / _mantleTime : State == Move.Vault ? VaultAt * 0.7f : State == Move.Roll ? StateTime / rollTime : 0f);
         public float Stagger => Mathf.Max(0f, _stagger);
         public Vector3 Look { get; private set; } = Vector3.forward;
         public Vector3 GroundNormal => _groundNormal;
@@ -120,7 +120,7 @@ namespace Vertigo
         Vector3 _prev, _along, _dashDir, _groundNormal = Vector3.up, _from, _to, _hangAt, _railOff;
         float _acc, _top, _gap, _dashEntry, _entry, _mantleTime, _ropeGoal;
         float _jumpWant, _dashWant, _hookWant, _coyote, _wallCoyote, _airLock, _dashCool, _ledgeLock, _boostCool, _liftoff, _slamLeft, _railLock, _hop, _stagger, _barLock, _barSpin, _fell;
-        float _railAt, _railSpeed, _vaultTime, _vaultUp, _vaultDown, _vaultPeak;
+        float _railAt, _railSpeed, _vaultTime, _vaultUp, _vaultPeak;
         RailPath _lastRail;
         bool _cuttable, _slideWas, _dashOnGround, _duck, _canStand;
         Collider _lastWall, _lastKick, _climbed, _wall;
@@ -202,6 +202,21 @@ namespace Vertigo
             else if (_hookWant > 0f && !busy && Target != null && i.hookHeld) StartSwing();
             else if (i.slam && (State == Move.Air || State == Move.Glide || State == Move.WallSlide || State == Move.WallRun) && !Low && !Probe(0.9f)) StartSlam();
 
+            var was = State;
+            Act(i, wish, slidePress);
+            // a move that only just took over has not moved yet: a tick spent standing still at full speed is a visible hitch
+            if (State != was && Position == _prev) { StateTime += dt; Act(i, wish, false); }
+
+            if (Low && State != Move.Slide && State != Move.Crouch && State != Move.Roll)
+            {
+                if (Headroom()) SetLow(false);
+                else if (State == Move.Ground) Enter(Move.Crouch);      // still under something
+            }
+            Face(wish);
+        }
+
+        void Act(Intent i, Vector3 wish, bool slidePress)
+        {
             switch (State)
             {
                 case Move.Ground: Ground(i, wish); break;
@@ -223,13 +238,6 @@ namespace Vertigo
                 case Move.Bar: OnBar(wish, slidePress); break;
                 case Move.Zip: Grind(wish, slidePress); break;
             }
-
-            if (Low && State != Move.Slide && State != Move.Crouch && State != Move.Roll)
-            {
-                if (Headroom()) SetLow(false);
-                else if (State == Move.Ground) Enter(Move.Crouch);      // still under something
-            }
-            Face(wish);
         }
 
         // ------------------------------------------------------------------ ground
@@ -693,7 +701,7 @@ namespace Vertigo
         void StartMantle()
         {
             _from = Position;
-            _mantleTime = Mathf.Lerp(0.2f, 0.55f, (_to.y - _from.y) / 2f);
+            _mantleTime = Mathf.Lerp(0.26f, 0.7f, (_to.y - _from.y) / 2f);
             Enter(Move.Mantle);
             On?.Invoke(Beat.Mantle, LedgePoint, 0f);
         }
@@ -701,7 +709,8 @@ namespace Vertigo
         void Mantle(Vector3 wish)
         {
             float k = Mathf.Clamp01(StateTime / _mantleTime);
-            float up = 1f - Mathf.Pow(1f - Mathf.Clamp01(k / 0.7f), 2f), over = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.4f, 1f, k));
+            float up = Mathf.SmoothStep(0f, 1f, k / 0.75f), over = Mathf.InverseLerp(0.68f, 1f, k);
+            over *= over;       // still speeding up as it turns into a run
             Vector3 at = Vector3.Lerp(Flat(_from), Flat(_to), over) + Vector3.up * Mathf.Lerp(_from.y, _to.y + 0.03f, up);
             MoveBy(at - Position, false);
             Velocity = Vector3.zero;
@@ -789,7 +798,7 @@ namespace Vertigo
         bool TryVault(Vector3 dir, float speed)
         {
             float r = _cc.radius;
-            if (!Physics.Raycast(Position + Vector3.up * 0.35f, dir, out var w, r + 0.25f + speed * 0.07f, Solid, NoTriggers) || Mathf.Abs(w.normal.y) > 0.2f || Vector3.Dot(dir, w.normal) > -0.7f) return false;
+            if (!Physics.Raycast(Position + Vector3.up * 0.35f, dir, out var w, r + 0.2f + speed * 0.17f, Solid, NoTriggers) || Mathf.Abs(w.normal.y) > 0.2f || Vector3.Dot(dir, w.normal) > -0.7f) return false;
             if (w.collider.TryGetComponent(out GlassGate _)) return false;
             if (!Physics.Raycast(With(w.point + dir * 0.1f, Position.y + vaultMax + 0.2f), Vector3.down, out var top, vaultMax + 0.2f - vaultMin, Solid, NoTriggers) || top.normal.y < 0.9f || top.point.y - Position.y > vaultMax) return false;
 
@@ -801,13 +810,13 @@ namespace Vertigo
             _vaultPeak = top.point.y + 0.07f;
             if (!Fits(With(Position, _vaultPeak)) || !Fits(With((w.point + back.point) * 0.5f, _vaultPeak)) || !Fits(to + Vector3.up * 0.04f)) return false;
 
-            // up before the front of the capsule reaches it, down once the back has cleared it
+            // up before the front of the capsule reaches it, and let go of once the back has cleared it
+            to = With(back.point + dir * (r + 0.04f), _vaultPeak);
             float total = Vector3.Dot(to - Position, dir);
             _vaultUp = Mathf.Max(0.05f, (Vector3.Dot(w.point - Position, dir) - r - 0.04f) / total);
-            _vaultDown = Mathf.Min(0.95f, (Vector3.Dot(back.point - Position, dir) + r + 0.04f) / total);
             _from = Position;
             _to = to;
-            _entry = Mathf.Max(speed, 8f);
+            _entry = Mathf.Max(speed, 6.5f);
             _vaultTime = total / _entry;
             _along = dir;
             LedgePoint = With((w.point + back.point) * 0.5f, top.point.y);
@@ -816,15 +825,18 @@ namespace Vertigo
             return true;
         }
 
+        // how far over it is: 0.5 when the body reaches the near side, 1 when it leaves the far one
+        float VaultAt { get { float k = StateTime / _vaultTime; return k < _vaultUp ? 0.5f * k / _vaultUp : Mathf.Lerp(0.5f, 1f, Mathf.InverseLerp(_vaultUp, 1f, k)); } }
+
         void Vault()
         {
-            float k = Mathf.Clamp01(StateTime / _vaultTime), down = Mathf.InverseLerp(_vaultDown, 1f, k);
-            float y = k < _vaultUp ? Mathf.Lerp(_from.y, _vaultPeak, Mathf.Sin(k / _vaultUp * Mathf.PI * 0.5f)) : Mathf.Lerp(_vaultPeak, _to.y, down * down);
+            float k = Mathf.Clamp01(StateTime / _vaultTime), y = Mathf.SmoothStep(_from.y, _vaultPeak, k / _vaultUp);
             MoveBy(With(Vector3.Lerp(_from, _to, k), y) - Position, false);
             Velocity = _along * _entry;
             if (k < 1f) return;
-            if (Probe(0.4f)) { _top = Mathf.Clamp(_entry, runSpeed, sprintSpeed); Enter(Move.Ground); }
-            else { Enter(Move.Air); _coyote = coyoteTime; }
+            _top = Mathf.Clamp(_entry, runSpeed, sprintSpeed);
+            Enter(Move.Air);        // gravity brings it down on the far side
+            _coyote = coyoteTime;
         }
 
         // ------------------------------------------------------------------ rail

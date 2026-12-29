@@ -11,7 +11,7 @@ namespace Vertigo
     public class RunnerAvatar : MonoBehaviour
     {
         /// <summary>Values of the controller's Move parameter. The motor's own moves come first, under their own numbers.</summary>
-        public const int Launch = 100, SlamHit = 101, Trip = 102, Land = 103;
+        public const int Launch = 100, SlamHit = 101, Trip = 102, Land = 103, Again = 104;
 
         [System.Serializable]
         public struct Gait
@@ -25,19 +25,19 @@ namespace Vertigo
         [Tooltip("A humanoid model in a T or A pose facing +z, with the Runner controller")] public Animator model;
         [Tooltip("Walk, jog and sprint, as in the controller")] public Gait[] gaits;
         [Tooltip("Opens over the hands while gliding")] public Transform canopy;
-        public LineRenderer[] scarf;
+        [Tooltip("Optional: switch its object on to wear it")] public RunnerCape cape;
 
         public Vector3 HandWorld { get; private set; }      // where the rope starts
         public bool FootDown { get; private set; }          // true on the frame a foot lands
         public Vector3 FootWorld { get; private set; }
 
         static readonly int Move_ = Animator.StringToHash("Move"), Enter = Animator.StringToHash("Enter"), Speed = Animator.StringToHash("Speed"), Stride = Animator.StringToHash("Stride"),
-            Rise = Animator.StringToHash("Rise"), Side = Animator.StringToHash("Side"), Swing = Animator.StringToHash("Swing"), Shimmy = Animator.StringToHash("Shimmy"), Progress = Animator.StringToHash("Progress");
+            Rise = Animator.StringToHash("Rise"), Side = Animator.StringToHash("Side"), Swing = Animator.StringToHash("Swing"), Shimmy = Animator.StringToHash("Shimmy"), Ready = Animator.StringToHash("Ready"), Progress = Animator.StringToHash("Progress");
         static readonly int[] Foot = { Animator.StringToHash("FootL"), Animator.StringToHash("FootR") };
 
         RunnerSkeleton _body;
         Move _state;
-        bool _fresh, _crouched, _launch, _started, _hidden;
+        bool _fresh, _crouched, _launch, _again, _started, _hidden;
         float _impact, _warp = 1f, _rate = 1f, _shimmyWas, _shimmy;
         float _squash, _squashV, _lean, _push, _pivot, _floor, _open, _gazeYaw;
         Vector2 _hang;                                      // pitch and roll of a body hanging from something
@@ -48,24 +48,14 @@ namespace Vertigo
         readonly float[] _grip = new float[2];
         Vector3 _facing = Vector3.forward, _lastVel, _lastRoot, _slope = Vector3.up;
         Quaternion _tilt = Quaternion.identity;
-        Vector3[][] _cloth, _clothPrev;
-        Vector3[] _drawn;
+        float _rise, _riseV, _still, _progress;
+        bool _over;                                         // dropping off the far side of a vault
 
         void Awake()
         {
             _body = new RunnerSkeleton(model);
             model.applyRootMotion = false;
             motor.On += Beat;
-            const int n = 9;
-            _cloth = new Vector3[scarf.Length][];
-            _clothPrev = new Vector3[scarf.Length][];
-            _drawn = new Vector3[n];
-            for (int k = 0; k < scarf.Length; k++)
-            {
-                _cloth[k] = new Vector3[n];
-                _clothPrev[k] = new Vector3[n];
-                scarf[k].positionCount = n;
-            }
         }
 
         void OnDestroy() { if (motor != null) motor.On -= Beat; }
@@ -80,13 +70,14 @@ namespace Vertigo
         void Beat(Beat b, Vector3 at, float power)
         {
             _launch = b == Vertigo.Beat.SlamJump;
+            _again = b == Vertigo.Beat.DoubleJump;
             switch (b)
             {
-                case Vertigo.Beat.Land: _impact = power; _squashV -= Mathf.Clamp(power * 0.22f, 0.5f, 4f); _fresh = true; break;
+                case Vertigo.Beat.Land: _impact = power; _squashV -= Mathf.Clamp(power * 0.17f, 0.4f, 2.6f); _fresh = true; break;
                 case Vertigo.Beat.Stumble: _impact = power; _squashV -= 3f; _fresh = true; break;
                 case Vertigo.Beat.SlamHit: _squashV -= 3f; _fresh = true; break;
                 case Vertigo.Beat.Jump: case Vertigo.Beat.DoubleJump: case Vertigo.Beat.SlideJump: case Vertigo.Beat.WallJump: case Vertigo.Beat.SlamJump: _fresh = true; break;
-                case Vertigo.Beat.Respawn: _started = false; _impact = 0f; _fresh = true; break;
+                case Vertigo.Beat.Respawn: _started = false; cape.Drop(); _impact = 0f; _fresh = true; break;
             }
         }
 
@@ -100,16 +91,21 @@ namespace Vertigo
             Vector3 v = motor.Velocity;
             if (_fresh || s != _state || motor.Crouched != _crouched)
             {
+                bool flying = s == Move.Air && _state == Move.Air;
+                _over = s == Move.Air && _state == Move.Vault && !_fresh;
+                if (_again && s == Move.Air) _still = 0.2f;
+                if (s == Move.Air && !flying) { _rise = v.y; _riseV = 0f; }
                 _state = s;
                 _crouched = motor.Crouched;
                 _fresh = false;
-                model.SetInteger(Move_, s switch
+                if (!_over) model.SetInteger(Move_, s switch
                 {
-                    Move.Ground => _crouched ? SlamHit : motor.Stagger > 0f && speed > 1f ? Trip : _impact > 7f ? Land : (int)s,
+                    Move.Ground => _crouched ? SlamHit : motor.Stagger > 0f && speed > 1f ? Trip : _impact > 7f && speed < 1.5f ? Land : (int)s,
                     Move.Air when _launch => Launch,
+                    Move.Air when _again => Again,
                     _ => (int)s,
                 });
-                model.SetTrigger(Enter);
+                if (!_over) model.SetTrigger(Enter);
                 _impact = 0f;
             }
 
@@ -129,16 +125,23 @@ namespace Vertigo
             float ratio = speed / (g.speed * _warp), flight = ratio < 1f ? ratio : Mathf.Lerp(1f, 0.85f, Mathf.InverseLerp(1f, 2.6f, ratio));
             _rate = Mathf.Lerp(_rate, model.GetFloat(Foot[0]) > 0.5f || model.GetFloat(Foot[1]) > 0.5f ? ratio : flight, 1f - Mathf.Exp(-45f * dt));
 
-            float side = Vector3.Dot(motor.WallNormal, Vector3.Cross(Vector3.up, motor.Facing));
+            // What a move is steered by holds still once the move is over: its pose is still fading out, and would jump.
+            if (_still > 0f && (_still -= dt) <= 0f) { _rise = v.y; _riseV = 0f; }
+            else if (_still <= 0f && s == Move.Air) _rise = Mathf.SmoothDamp(_rise, v.y, ref _riseV, 0.07f, 120f, dt);
+            if (s == Move.Mantle || s == Move.Vault || s == Move.Roll) _progress = motor.Progress;
+            else if (_over) _progress = Mathf.MoveTowards(_progress, 1f, dt / 0.75f);
+            if (s == Move.WallRun) model.SetFloat(Side, Vector3.Dot(motor.WallNormal, Vector3.Cross(Vector3.up, motor.Facing)) > 0f ? -1f : 1f);        // +1 with the wall on the right
+            // about to touch down running: one foot reaches for the floor, and the run picks up from there
+            bool ready = s == Move.Air && v.y < -1f && speed > 3f && Physics.Raycast(motor.RenderPosition + Vector3.up * 0.3f, v.normalized, out var floor, v.magnitude * 0.17f + 0.3f, RunnerMotor.Solid, QueryTriggerInteraction.Ignore) && floor.normal.y > 0.7f;
+            model.SetFloat(Ready, ready ? 1f : 0f);
             _shimmy = Mathf.Lerp(_shimmy, Mathf.Clamp01(Mathf.Abs(motor.Shimmy - _shimmyWas) / dt), ease);
             _shimmyWas = motor.Shimmy;
             model.SetFloat(Speed, speed);
             model.SetFloat(Stride, _rate);
-            model.SetFloat(Rise, v.y);
-            model.SetFloat(Side, side > 0f ? -1f : 1f);        // +1 with the wall on the right
-            model.SetFloat(Swing, Mathf.Clamp((s == Move.Bar ? Vector3.Dot(v, motor.Facing) : v.y) / 7f, -1f, 1f), 0.08f, dt);
+            model.SetFloat(Rise, _rise);
+            if (s == Move.Bar || s == Move.Swing) model.SetFloat(Swing, Mathf.Clamp((s == Move.Bar ? Vector3.Dot(v, motor.Facing) : v.y) / 7f, -1f, 1f), 0.08f, dt);
             model.SetFloat(Shimmy, _shimmy);
-            model.SetFloat(Progress, Mathf.Min(motor.Progress, 0.999f));
+            model.SetFloat(Progress, Mathf.Min(_progress, 0.999f));
         }
 
         // ------------------------------------------------------------------ what a clip cannot know
@@ -209,7 +212,7 @@ namespace Vertigo
 
             Vector3 neck = _body[HumanBodyBones.Neck].position, spine = (neck - _body[HumanBodyBones.Hips].position).normalized;
             Quaternion back = Quaternion.LookRotation(Vector3.ProjectOnPlane(model.transform.forward, spine), spine);
-            Cloth(neck - back * new Vector3(0f, -0.02f, 0.085f), back, dt);
+            if (cape.isActiveAndEnabled) cape.Follow(neck, back, _body, dt);
             _started = true;
         }
 
@@ -280,7 +283,7 @@ namespace Vertigo
                     at += right * ((Mathf.SmoothStep(0f, 1f, hop) - f) * reach * 0.6f) + Vector3.up * (Mathf.Sin(hop * Mathf.PI) * 0.05f * _shimmy);
                     break;
                 }
-                case Move.Vault when k == 1 && motor.Progress > 0.1f && motor.Progress < 0.75f: at = motor.LedgePoint + right * 0.3f + Vector3.up * 0.06f; break;
+                case Move.Vault when k == 1 && Vector3.Dot(motor.LedgePoint - root, forward) is > -0.45f and < 0.55f: at = motor.LedgePoint + right * 0.3f + Vector3.up * 0.05f; break;
                 case Move.Ground when motor.Crouched && k == 1: at = root + forward * 0.42f + right * 0.24f + Vector3.up * 0.07f; break;
                 case Move.Bar when motor.Bar != null: at = motor.Bar.Nearest(root) + right * (side * 0.24f) + Vector3.down * 0.06f; flat = false; break;
                 case Move.Zip when motor.Rail != null: at = motor.Rail.Nearest(root + Vector3.up * RunnerMotor.HandReach, out _) + forward * (side * 0.09f) + Vector3.down * 0.07f; flat = false; break;
@@ -295,52 +298,6 @@ namespace Vertigo
             Quaternion clip = hand.rotation;
             _body.Aim(HumanBodyBones.LeftHand + k, Vector3.right * side, Vector3.back, forward - Vector3.up * 0.1f, right * side);
             hand.rotation = Quaternion.Slerp(clip, hand.rotation, _grip[k]);
-        }
-
-        // ------------------------------------------------------------------ scarf
-
-        void Cloth(Vector3 neck, Quaternion torso, float dt)
-        {
-            const float gap = 0.082f;
-            const int sub = 2;
-            for (int k = 0; k < scarf.Length; k++)
-            {
-                Vector3[] p = _cloth[k], q = _clothPrev[k];
-                Vector3 pin = neck + torso * new Vector3((k - 0.5f) * 0.1f, 0f, 0f);
-                if (!_started || (p[0] - pin).sqrMagnitude > 9f)
-                    for (int i = 0; i < p.Length; i++) p[i] = q[i] = pin + Vector3.down * (gap * i * 0.4f) - motor.Facing * (gap * i * 0.9f);
-                float h = dt / sub;
-                Vector3 from = p[0];
-                for (int s = 1; s <= sub; s++)
-                {
-                    p[0] = Vector3.Lerp(from, pin, s / (float)sub);
-                    for (int i = 1; i < p.Length; i++)
-                    {
-                        float f = Time.time * 7f + k * 7f - i * 0.45f;
-                        Vector3 gust = new Vector3(Mathf.PerlinNoise(f, 1f) - 0.5f, Mathf.PerlinNoise(f, 5f) - 0.42f, Mathf.PerlinNoise(f, 9f) - 0.5f) * 60f + new Vector3(2.5f, 0f, 1f);
-                        Vector3 vel = (p[i] - q[i]) * Mathf.Exp(-5f * h);
-                        q[i] = p[i];
-                        p[i] += vel + (gust + Vector3.down * 9f) * (h * h);
-                    }
-                    for (int it = 0; it < 4; it++)
-                        for (int i = 1; i < p.Length; i++)
-                        {
-                            Vector3 d = p[i] - p[i - 1];
-                            float len = Mathf.Max(d.magnitude, 1e-4f);
-                            Vector3 fix = d * ((len - gap) / len);
-                            if (i == 1) p[i] -= fix; else { p[i] -= fix * 0.5f; p[i - 1] += fix * 0.5f; }
-                        }
-                }
-                // a wave runs down it with the wind; drawn only, the cloth itself stays calm
-                float gale = Mathf.Clamp01(motor.Velocity.magnitude / 12f);
-                Vector3 across = Vector3.Cross(p[^1] - p[0], Vector3.up).normalized, over = Vector3.Cross(across, p[^1] - p[0]).normalized;
-                for (int i = 0; i < p.Length; i++)
-                {
-                    float w = i / (p.Length - 1f), a = i * 0.95f - Time.time * 19f + k * 1.7f;
-                    _drawn[i] = p[i] + (over * Mathf.Sin(a) + across * (0.6f * Mathf.Sin(a * 0.7f + 1f))) * (0.085f * w * (0.25f + gale));
-                }
-                scarf[k].SetPositions(_drawn);
-            }
         }
     }
 }

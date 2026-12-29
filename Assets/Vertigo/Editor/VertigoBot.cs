@@ -179,11 +179,11 @@ namespace Vertigo.EditorTools
 
             // 8 VAULT
             yield return LineUp();
-            yield return RunTo(0f, 28.5f);
+            yield return RunTo(0f, 34f);
             _i.slideHeld = true;
-            yield return Until("duck", () => At.z > 34.8f, () => Toward(0f, At.z + 6f));
+            yield return Until("duck", () => At.z > 40.3f, () => Toward(0f, At.z + 6f));
             _i.slideHeld = false;
-            yield return RunTo(0f, 45.3f);
+            yield return RunTo(0f, 55.3f);
             yield return Jump();
             yield return Next();
 

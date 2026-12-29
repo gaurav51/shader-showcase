@@ -16,7 +16,7 @@ namespace Vertigo
         public float Yaw { get; private set; }
         public Camera Cam { get; private set; }
 
-        float _pitch = 13f, _idle = 9f, _dist, _roll, _trauma, _kick, _swing, _fast, _shaft;
+        float _pitch = 13f, _idle = 9f, _dist, _roll, _trauma, _kick, _swing, _fast, _shaft, _pull;
         Vector3 _focus, _side;
 
         void Awake()
@@ -94,7 +94,7 @@ namespace Vertigo
                     break;
                 }
             wantDist = free;
-            _dist = wantDist < _dist ? Mathf.Lerp(_dist, wantDist, Ease(28f)) : Mathf.Lerp(_dist, wantDist, Ease(4f));
+            _dist = wantDist < _dist ? Mathf.SmoothDamp(_dist, wantDist, ref _pull, 0.05f, 60f, dt) : Mathf.Lerp(_dist, wantDist, Ease(4f));
 
             avatar.Hide(_dist < 0.9f);       // backed into a corner: see past the runner, not into them
 

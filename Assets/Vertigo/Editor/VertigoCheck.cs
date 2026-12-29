@@ -649,13 +649,20 @@ namespace Vertigo.EditorTools
             var avatar = Object.FindFirstObjectByType<RunnerAvatar>();
             var names = new Dictionary<Move, string[]>
             {
-                { Move.Ground, new[] { "Run", "Idle", "Land", "Land Running", "Stumble", "Slam Hit" } }, { Move.Air, new[] { "Air", "Launch" } }, { Move.Swing, new[] { "Rope" } }, { Move.Zip, new[] { "Zipline" } },
+                { Move.Ground, new[] { "Run", "Idle", "Land", "Stumble", "Slam Hit" } }, { Move.Air, new[] { "Air", "Launch", "Double Jump", "Reach", "Vault" } }, { Move.Swing, new[] { "Rope" } }, { Move.Zip, new[] { "Zipline" } },
                 { Move.WallRun, new[] { "Wall Run" } }, { Move.WallSlide, new[] { "Wall Slide" } }, { Move.WallClimb, new[] { "Wall Climb" } }, { Move.Hang, new[] { "Hang", "Shimmy" } },
             };
             int late = 0, worst = 0, frames = 0, held = 0;
             float off = 0f;
             string where = "", wide = "";
             var seen = new HashSet<Move>();
+            // nothing on the body may change its speed by more than this in one frame: that is a pop, not a movement
+            const float pop = 40f;
+            var limbs = new[] { HumanBodyBones.Head, HumanBodyBones.LeftHand, HumanBodyBones.RightHand, HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot };
+            var at = new Vector3[limbs.Length]; var pace = new Vector3[limbs.Length];
+            Vector3 rootAt = _m.RenderPosition, rootPace = Vector3.zero;
+            float jerk = 0f, hop = 0f;
+            string popped = "";
             while (!game.Finished && frames < 60 * 110 && game.Falls == 0)
             {
                 yield return null;
@@ -663,6 +670,16 @@ namespace Vertigo.EditorTools
                 var s = _m.State;
                 seen.Add(s);
                 var a = avatar.model;
+                Vector3 hips = a.GetBoneTransform(HumanBodyBones.Hips).position;
+                for (int i = 0; i < limbs.Length; i++)
+                {
+                    Vector3 p = a.GetBoneTransform(limbs[i]).position - hips, v = (p - at[i]) * 60f;
+                    if (frames > 10 && (v - pace[i]).magnitude > jerk) { jerk = (v - pace[i]).magnitude; popped = $", {limbs[i]} in {s} at {game.Clock:F1} s"; }
+                    at[i] = p; pace[i] = v;
+                }
+                Vector3 go = (_m.RenderPosition - rootAt) * 60f;
+                if (s == Move.Vault || s == Move.Mantle && _m.StateTime > 0.05f) hop = Mathf.Max(hop, (go - rootPace).magnitude);
+                rootAt = _m.RenderPosition; rootPace = go;
                 var state = a.IsInTransition(0) ? a.GetNextAnimatorStateInfo(0) : a.GetCurrentAnimatorStateInfo(0);
                 late = Array.Exists(names.TryGetValue(s, out var n) ? n : new[] { s.ToString() }, x => state.IsName(x)) ? 0 : late + 1;
                 if (late > worst) { worst = late; where = $" in {s} at {game.Clock:F1} s"; }
@@ -674,6 +691,8 @@ namespace Vertigo.EditorTools
             }
             Check(game.Finished, $"runs the course in real frames, {game.Clock:F1} s{(game.Finished ? "" : ", stopped on " + game.Here.name + " doing " + bot.Doing)}");
             Check(worst <= 3, $"the Animator Controller shows every one of {seen.Count} moves at most {worst} frames late{where}");
+            Check(jerk < pop, $"no limb pops from one frame to the next, {jerk:F0} m/s at worst{popped}");
+            Check(hop < 8f, $"vaults and climbs lift the body smoothly, {hop:F1} m/s a frame at worst");
             Check(held > 30 && off < 0.16f, $"hands stay on what they hold, {off * 100f:F0} cm off at worst{wide}");
             _m.brain = null;
             Time.captureFramerate = 0;

@@ -35,6 +35,22 @@ namespace Vertigo.EditorTools
             };
         }
 
+        // A smooth way through poses at given times, never stopping at one.
+        static Pose Through(float t, params (float at, Pose pose)[] key)
+        {
+            int i = 0;
+            while (i < key.Length - 2 && t > key[i + 1].at) i++;
+            var (t1, p1) = key[i]; var (t2, p2) = key[i + 1];
+            var (t0, p0) = key[Mathf.Max(i - 1, 0)]; var (t3, p3) = key[Mathf.Min(i + 2, key.Length - 1)];
+            float d = t2 - t1, u = Mathf.Clamp01((t - t1) / d), h1 = u * (1f - u) * (1f - u) * d, h2 = u * u * (u - 1f) * d, s = u * u * (3f - 2f * u);
+            Vector3 Mix(Func<Pose, Vector3> f)
+            {
+                Vector3 a = f(p1), b = f(p2);
+                return Vector3.Lerp(a, b, s) + (t2 > t0 ? (b - f(p0)) / (t2 - t0) : Vector3.zero) * h1 + (t3 > t1 ? (f(p3) - a) / (t3 - t1) : Vector3.zero) * h2;
+            }
+            return new Pose { hips = Mix(p => p.hips), footL = Mix(p => p.footL), footR = Mix(p => p.footR), handL = Mix(p => p.handL), handR = Mix(p => p.handR), spine = Mix(p => p.spine), body = Mix(p => p.body) };
+        }
+
         static RunnerSkeleton S;
         static HumanPoseHandler _handler;
         static HumanPose _human;
@@ -168,8 +184,9 @@ namespace Vertigo.EditorTools
             Vector3 hip = B(thigh).position, pole = body * V(k == 0 ? -0.12f : 0.12f, 0.2f, 1f), ahead = body * Vector3.forward;
             if (floor || sole) foot.y += 0.02f;
             Vector3 knee = RunnerSkeleton.Bend(hip, ref foot, S.thigh, S.shin, pole);
-            S.Aim(thigh, Vector3.down, Vector3.forward, knee - hip, pole);
-            S.Aim(shin, Vector3.down, Vector3.forward, foot - knee, pole);
+            Vector3 hinge = Vector3.Cross(foot - hip, pole);     // roll comes from the hinge: a raised thigh points along the pole itself
+            S.Aim(thigh, Vector3.down, Vector3.forward, knee - hip, Vector3.Cross(hinge, knee - hip));
+            S.Aim(shin, Vector3.down, Vector3.forward, foot - knee, Vector3.Cross(hinge, foot - knee));
             Vector3 down = (foot - knee).normalized;
             Quaternion flat = floor ? Quaternion.LookRotation(Vector3.ProjectOnPlane(ahead, Vector3.up), Vector3.up) : sole ? body : Quaternion.LookRotation(Vector3.ProjectOnPlane(ahead, down).normalized + down * 0.45f, -down);
             S.Turn(HumanBodyBones.LeftFoot + k, flat);
@@ -188,10 +205,11 @@ namespace Vertigo.EditorTools
             float raised = Mathf.InverseLerp(-0.1f, 0.4f, reach.y);
             Vector3 pole = torso * Vector3.Lerp(V(side * 0.45f, -0.5f, -1f), V(side, -0.35f, -0.35f), raised);
             Vector3 elbow = RunnerSkeleton.Bend(shoulder, ref hand, S.upperArm, S.forearm, pole);
-            S.Aim(upper, rest, Vector3.back, elbow - shoulder, pole);
-            S.Aim(fore, rest, Vector3.back, hand - elbow, pole);
+            Vector3 hinge = Vector3.Cross(hand - shoulder, pole), fold = Vector3.Cross(hinge, hand - elbow);
+            S.Aim(upper, rest, Vector3.back, elbow - shoulder, Vector3.Cross(hinge, elbow - shoulder));
+            S.Aim(fore, rest, Vector3.back, hand - elbow, fold);
             if (flat) S.Aim(wrist, rest, Vector3.back, Vector3.forward - Vector3.up * 0.1f, Vector3.right * side);
-            else S.Aim(wrist, rest, Vector3.back, hand - elbow + torso * Vector3.forward * (S.forearm * 0.2f), pole);
+            else S.Aim(wrist, rest, Vector3.back, hand - elbow + torso * Vector3.forward * (S.forearm * 0.2f), fold);
             S.Curl(k, flat ? 14f : curl);
         }
 
@@ -254,6 +272,10 @@ namespace Vertigo.EditorTools
                 for (int c = 0; c < 4; c++) value[Muscle.Length + 3 + c][i] = q[c];
                 for (int k = 0; k < 2; k++) value[curves + k][i] = down != null && down(k, loop ? t % 1f : t) ? 1f : 0f;
             }
+
+            for (int m = 0; m < Muscle.Length; m++)
+                for (int i = 1; i <= n; i++)
+                    if (!Muscle[m].Contains("Foot Twist") && Mathf.Abs(value[m][i] - value[m][i - 1]) > 0.6f) { Debug.LogError($"[Vertigo] {name}: {Muscle[m]} jumps from {value[m][i - 1]:F2} to {value[m][i]:F2} at {i / (float)n:F2}"); break; }
 
             var clip = new AnimationClip { name = name, frameRate = Fps };
             string[] root = { "RootT.x", "RootT.y", "RootT.z", "RootQ.x", "RootQ.y", "RootQ.z", "RootQ.w", "FootL", "FootR" };
@@ -367,13 +389,16 @@ namespace Vertigo.EditorTools
                 new RunnerAvatar.Gait { at = 4.5f, speed = sJog.speed, length = sJog.length }, new RunnerAvatar.Gait { at = 9f, speed = sSprint.speed, length = sSprint.length },
             };
 
+            Take("Locomotion", "Sprint");
+            var reachFoot = Bake("Reach", 0.1f, true, _ => { Show(sSprint.start, 50f); Ground(sSprint); });       // a landing foot, exactly where the run starts
+
             // ---- recorded: a jump off a box, cut into the moments a jump of any height needs
             Take("JumpDown", "Jmp_Dwn_Gps_Sprt_St");
             AnimationClip Moment(string name, float at) => Bake(name, 0.1f, true, _ => { Show(at); HipsAt(0.95f); });
             var air = new[] { (-12f, Moment("Fall Fast", 2.62f)), (-6.5f, Moment("Fall", 2.41f)), (-1f, Moment("Fall Start", 2.20f)), (0.5f, Moment("Leap Top", 0.80f)), (4.5f, Moment("Leap", 0.71f)), (9f, Moment("Leap Start", 0.62f)) };
+            var again = Bake("Double Jump", 0.4f, false, t => { Show(0.56f + 0.24f * t); HipsAt(0.95f); });
             var idle = Bake("Idle", 7.8f, true, t => Show(4.95f + 0.5f * Mathf.Sin(t * tau)), Both);      // standing, shifting weight
             var land = Bake("Land", 0.96f, false, t => Show(2.74f + 0.96f * t), Both);
-            var landRun = Bake("Land Running", 0.34f, false, t => Show(2.74f + 0.96f * t));
             Take("Stumble", "Psh_Stmb_Rcvr_Jog_Hv_anim1");
             var trip = Bake("Stumble", 0.81f, false, t => Show(2.5f + 1.1f * t), (k, t) => Toe(k).y < (sJog.low[0] + sJog.low[1]) * 0.5f + 0.03f);
 
@@ -426,26 +451,41 @@ namespace Vertigo.EditorTools
                     hips = V(0f, 0.72f, -0.05f), footL = V(-0.13f, 0.08f, 0.22f), footR = V(0.12f, 0.12f, -0.22f),
                     handL = V(-0.28f, 0.05f, 0.24f), handR = V(0.28f, 0.05f, 0.20f), spine = V(32f, 0f, 0f),
                 };
-                Apply(t < 0.55f ? Pose.Lerp(pull, press, Ease(0f, 0.55f, t)) : Pose.Lerp(press, rise, Ease(0.55f, 1f, t)));
+                Apply(Through(t, (0f, pull), (0.62f, press), (1f, rise)));
             });
-            var vault = Bake("Vault", 1f, false, t =>          // one hand on it, legs through to the side, feet reach for the floor
+            var vault = Bake("Vault", 1f, false, t =>          // up off one foot, a hand on it, legs through to the side, one foot reaches for the floor
             {
-                var over = new Pose
-                {
-                    hips = V(0.05f, 0.52f, -0.05f), footL = V(-0.14f, 0.10f, 0.42f), footR = V(0.05f, 0.16f, 0.30f),
-                    handL = V(-0.45f, 0.55f, 0.20f), handR = V(0.3f, 0f, 0.2f), spine = V(20f, 8f, 0f), body = V(0f, 0f, -42f),
-                };
-                var jump = new Pose
-                {
-                    hips = V(0f, 0.88f, 0f), footL = V(-0.10f, 0.42f, 0.30f), footR = V(0.10f, 0.12f, -0.24f),
-                    handL = V(-0.36f, 0.24f, -0.10f), handR = V(0.28f, 0.20f, 0.36f), spine = V(18f, 4f, 0f),
-                };
-                var drop = new Pose
-                {
-                    hips = V(0f, 0.84f, -0.02f), footL = V(-0.12f, 0.10f, 0.30f), footR = V(0.10f, 0.34f, -0.12f),
-                    handL = V(-0.42f, 0.30f, 0.10f), handR = V(0.40f, 0.22f, -0.12f), spine = V(16f, 0f, 0f),
-                };
-                Apply(t < 0.3f ? Pose.Lerp(jump, over, Ease(0f, 0.3f, t)) : Pose.Lerp(over, drop, Ease(0.55f, 1f, t)));
+                Apply(Through(t,
+                    (0f, new Pose
+                    {
+                        hips = V(0f, 0.90f, 0f), footL = V(-0.10f, 0.40f, 0.26f), footR = V(0.10f, 0.12f, -0.34f),
+                        handL = V(-0.30f, 0.16f, -0.16f), handR = V(0.26f, 0.26f, 0.36f), spine = V(16f, 5f, 0f),
+                    }),
+                    (0.2f, new Pose
+                    {
+                        hips = V(0.02f, 0.74f, 0f), footL = V(-0.15f, 0.40f, 0.42f), footR = V(0.07f, 0.24f, -0.34f),
+                        handL = V(-0.42f, 0.36f, 0.02f), handR = V(0.30f, 0.12f, 0.40f), spine = V(24f, 8f, 0f), body = V(4f, 0f, -14f),
+                    }),
+                    (0.42f, new Pose
+                    {
+                        hips = V(0.05f, 0.58f, -0.02f), footL = V(-0.16f, 0.24f, 0.52f), footR = V(0f, 0.30f, 0.06f),
+                        handL = V(-0.50f, 0.46f, 0.12f), handR = V(0.32f, 0.02f, 0.12f), spine = V(24f, 6f, 0f), body = V(2f, 0f, -30f),
+                    }),
+                    (0.62f, new Pose
+                    {
+                        hips = V(0.03f, 0.66f, -0.02f), footL = V(-0.13f, 0.14f, 0.52f), footR = V(0.05f, 0.30f, 0.34f),
+                        handL = V(-0.46f, 0.40f, 0.16f), handR = V(0.36f, 0.06f, -0.16f), spine = V(18f, 0f, 0f), body = V(-3f, 0f, -20f),
+                    }),
+                    (0.82f, new Pose
+                    {
+                        hips = V(0f, 0.82f, 0f), footL = V(-0.12f, 0.08f, 0.40f), footR = V(0.09f, 0.32f, 0.08f),
+                        handL = V(-0.36f, 0.28f, 0.22f), handR = V(0.36f, 0.16f, -0.20f), spine = V(14f, -4f, 0f), body = V(0f, 0f, -7f),
+                    }),
+                    (1f, new Pose
+                    {
+                        hips = V(0f, 0.88f, 0f), footL = V(-0.11f, 0.06f, 0.34f), footR = V(0.10f, 0.36f, -0.22f),
+                        handL = V(-0.30f, 0.20f, 0.24f), handR = V(0.32f, 0.18f, -0.20f), spine = V(14f, -5f, 0f),
+                    })));
             });
             var grind = Bake("Grind", 5f, true, t =>           // side on, low, arms out for balance
             {
@@ -459,7 +499,7 @@ namespace Vertigo.EditorTools
             });
             AnimationClip Zip(string name, float pitch) => Bake(name, tau / 3.4f, true, t =>       // both hands on the line, legs swept back by the wind
             {
-                float swing = Mathf.Sin(t * tau) * 0.05f;
+                float swing = Mathf.Sin(t * tau) * 0.09f;
                 Apply(new Pose
                 {
                     hips = V(0f, 0.98f, 0f), footL = V(-0.09f, 0.22f, 0.04f + swing), footR = V(0.09f, 0.30f, 0.16f - swing),
@@ -468,8 +508,8 @@ namespace Vertigo.EditorTools
             });
             AnimationClip Bar(string name, float whip) => Still(name, new Pose                      // the legs lag behind the swing, then whip through
             {
-                hips = V(0f, 0.98f, 0f), footL = V(-0.08f, 0.12f, whip), footR = V(0.08f, 0.10f, whip - 0.05f),
-                handL = V(-0.24f, 1.1f, 0f), handR = V(0.24f, 1.1f, 0f), spine = V(whip * 30f, 0f, 0f),
+                hips = V(0f, 0.98f, -whip * 0.25f), footL = V(-0.09f, 0.24f, whip * 1.25f + 0.02f), footR = V(0.09f, 0.32f, whip * 1.1f - 0.12f),
+                handL = V(-0.24f, 1.1f, whip * 0.25f), handR = V(0.24f, 1.1f, whip * 0.25f), spine = V(whip * 45f, 0f, 0f),
             }, 80f);
             AnimationClip Rope(string name, float kick) => Still(name, new Pose                     // hangs off the rope, legs trail or kick
             {
@@ -486,11 +526,15 @@ namespace Vertigo.EditorTools
                 }, curl: 78f);
             });
             Pose ball = Raised(Tuck, 0.52f);
-            var slam = Bake("Slam", 0.3f, false, t => Apply(Pose.Lerp(ball, new Pose
+            var slam = Bake("Slam", 0.3f, false, t => Apply(Through(t, (0f, ball), (0.3f, ball), (0.55f, new Pose      // arms sweep out and up, not through the chest
+            {
+                hips = V(0f, 0.93f, 0f), footL = V(-0.12f, 0.58f, 0.22f), footR = V(0.11f, 0.42f, -0.02f),
+                handL = V(-0.52f, 0.42f, 0.18f), handR = V(0.28f, 0.10f, 0.42f), spine = V(36f, -8f, 0f), body = V(4f, 0f, 0f),
+            }), (0.85f, new Pose
             {
                 hips = V(0f, 0.95f, 0f), footL = V(-0.13f, 0.50f, 0.26f), footR = V(0.11f, 0.20f, -0.16f),
                 handL = V(-0.42f, 0.92f, -0.12f), handR = V(0.18f, 0.02f, 0.40f), spine = V(22f, -14f, 0f), body = V(8f, 0f, 0f),
-            }, Ease(0.35f, 0.8f, t)), curl: 78f));
+            })), curl: 78f));
             var slamHit = Bake("Slam Hit", 0.1f, true, t => Apply(new Pose
             {
                 hips = V(0f, 0.44f, -0.06f), footL = V(-0.17f, 0.08f, 0.24f), footR = V(0.15f, 0.13f, -0.32f),
@@ -526,7 +570,7 @@ namespace Vertigo.EditorTools
             }
             controller.AddParameter("Move", AnimatorControllerParameterType.Int);
             controller.AddParameter("Enter", AnimatorControllerParameterType.Trigger);
-            foreach (string f in new[] { "Speed", "Stride", "Rise", "Side", "Swing", "Shimmy", "Progress", "FootL", "FootR" }) controller.AddParameter(f, AnimatorControllerParameterType.Float);
+            foreach (string f in new[] { "Speed", "Stride", "Rise", "Side", "Swing", "Shimmy", "Ready", "Progress", "FootL", "FootR" }) controller.AddParameter(f, AnimatorControllerParameterType.Float);
             var machine = controller.layers[0].stateMachine;
             int placed = 0;
 
@@ -574,36 +618,41 @@ namespace Vertigo.EditorTools
             machine.defaultState = stand;
             Go(stand, run, 0.14f, when: "Speed", above: true, limit: 0.5f);
             Go(run, stand, 0.2f, when: "Speed", limit: 0.35f);
-            var landed = State("Land", land, 0.05f, RunnerAvatar.Land, extra: "Speed");
-            var landedRun = State("Land Running", landRun, 0.05f, RunnerAvatar.Land, extra: "Speed", above: true);
+            var landed = State("Land", land, 0.08f, RunnerAvatar.Land);
+            var landing = State("Reach", reachFoot, 0f, -1);
             Go(landed, run, 0.2f, when: "Speed", above: true, limit: 1f);
             Go(landed, stand, 0.3f, 0.7f);
-            Go(landedRun, run, 0.2f, 0.4f);
             var tripped = State("Stumble", trip, 0.08f, RunnerAvatar.Trip);
             Go(tripped, run, 0.25f, 0.7f);
             State("Crouch", Tree("Crouch", "Speed", (0f, crouch), (0.8f, crouchWalk)), 0.15f, (int)Move.Crouch, "Stride");
-            var fly = State("Air", Tree("Air", "Rise", air), 0.11f, (int)Move.Air);
+            var fly = State("Air", Tree("Air", "Rise", air), 0.13f, (int)Move.Air);
             var flip = State("Launch", launch, 0.05f, RunnerAvatar.Launch);
             Go(flip, fly, 0.15f, 0.85f);
-            State("Slide", slide, 0.12f, (int)Move.Slide);
-            State("Dash", dash, 0.06f, (int)Move.Dash);
-            State("Roll", roll, 0.05f, (int)Move.Roll, time: "Progress");
-            State("Vault", vault, 0.07f, (int)Move.Vault, time: "Progress");
-            State("Wall Run", Tree("Wall Run", "Side", (-1f, wallLeft), (1f, wallRight)), 0.1f, (int)Move.WallRun, "Stride");
-            State("Wall Slide", wallSlide, 0.1f, (int)Move.WallSlide);
-            State("Wall Climb", wallClimb, 0.06f, (int)Move.WallClimb);
-            var hung = State("Hang", hang, 0.1f, (int)Move.Hang);
+            var second = State("Double Jump", again, 0.12f, RunnerAvatar.Again);
+            Go(second, fly, 0.18f, 0.6f);
+            State("Slide", slide, 0.16f, (int)Move.Slide);
+            State("Dash", dash, 0.08f, (int)Move.Dash);
+            State("Roll", roll, 0.1f, (int)Move.Roll, time: "Progress");
+            var vaulted = State("Vault", vault, 0.1f, (int)Move.Vault, time: "Progress");
+            Go(vaulted, landing, 0.12f, when: "Ready", above: true, limit: 0.5f);
+            Go(vaulted, fly, 0.25f, when: "Progress", above: true, limit: 0.99f);
+            Go(fly, landing, 0.14f, when: "Ready", above: true, limit: 0.5f);
+            Go(landing, fly, 0.14f, when: "Ready", limit: 0.5f);
+            State("Wall Run", Tree("Wall Run", "Side", (-1f, wallLeft), (1f, wallRight)), 0.13f, (int)Move.WallRun, "Stride");
+            State("Wall Slide", wallSlide, 0.12f, (int)Move.WallSlide);
+            State("Wall Climb", wallClimb, 0.11f, (int)Move.WallClimb);
+            var hung = State("Hang", hang, 0.13f, (int)Move.Hang);
             var along = State("Shimmy", shimmy, 0f, -1);
             Go(hung, along, 0.12f, when: "Shimmy", above: true, limit: 0.25f);
             Go(along, hung, 0.2f, when: "Shimmy", limit: 0.2f);
-            State("Mantle", mantle, 0.07f, (int)Move.Mantle, time: "Progress");
+            State("Mantle", mantle, 0.12f, (int)Move.Mantle, time: "Progress");
             State("Rope", Tree("Rope", "Swing", (-1f, Rope("Rope Back", -0.21f)), (1f, Rope("Rope Front", 0.21f))), 0.12f, (int)Move.Swing);
-            State("Bar", Tree("Bar", "Swing", (-1f, Bar("Bar Back", -0.32f)), (1f, Bar("Bar Front", 0.32f))), 0.1f, (int)Move.Bar);
+            State("Bar", Tree("Bar", "Swing", (-1f, Bar("Bar Back", -0.32f)), (1f, Bar("Bar Front", 0.32f))), 0.13f, (int)Move.Bar);
             State("Zipline", Tree("Zipline", "Speed", (5f, Zip("Zip Slow", 12f)), (16f, Zip("Zip Fast", 34f))), 0.14f, (int)Move.Zip);
             State("Grind", grind, 0.12f, (int)Move.Grind);
             State("Glide", Tree("Glide", "Speed", (0f, Glide("Glide Slow", 0f)), (12f, Glide("Glide Fast", 20f))), 0.15f, (int)Move.Glide);
-            State("Slam", slam, 0.05f, (int)Move.Slam);
-            State("Slam Hit", slamHit, 0.04f, RunnerAvatar.SlamHit);
+            State("Slam", slam, 0.08f, (int)Move.Slam);
+            State("Slam Hit", slamHit, 0.06f, RunnerAvatar.SlamHit);
             machine.anyStatePosition = new Vector3(0f, 240f, 0f);
             machine.entryPosition = new Vector3(0f, 0f, 0f);
             EditorUtility.SetDirty(controller);
