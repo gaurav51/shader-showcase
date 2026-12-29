@@ -26,6 +26,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Entropy.unity
     guid: 565b759b6079040fa890ed3152da0db7
+  - enabled: 1
+    path: Assets/Scenes/Vertigo.unity
+    guid: 768a48005a5284022b2f156f6e9447de
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

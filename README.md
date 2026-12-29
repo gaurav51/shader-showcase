@@ -132,6 +132,37 @@ Physics against tweens. 1,600 real rigidbodies are tweened into a shape, physics
 
 The bar at the top shows how many blocks the tweens and the physics own at that moment. **Tools ▸ Entropy ▸ Record Reel** plays one full loop, checks that every shape closes, and writes frames to `Recordings/Entropy`.
 
+## Vertigo scene
+
+A third-person character controller and a course in the sky to run it on. Nine moves that chain into each other, one leg to learn each, then a last leg that needs them all without stopping.
+
+| | | |
+|---|---|---|
+| ![Slide](Screenshots/vertigo-slide.png) | ![Dash](Screenshots/vertigo-dash.png) | ![Wall run](Screenshots/vertigo-wall-run.png) |
+| ![Wall jump](Screenshots/vertigo-wall-jump.png) | ![Ledge](Screenshots/vertigo-ledge.png) | ![Grapple](Screenshots/vertigo-grapple.png) |
+
+**Open it:** open `Assets/Scenes/Vertigo.unity` → press Play. The control list on screen follows the device in use and lights up each move as it happens. Rebuild it with **Tools ▸ Vertigo ▸ Build Scene**.
+
+| Controls | Keyboard & mouse | Gamepad |
+|---|---|---|
+| Run, look | WASD, mouse | Left stick, right stick |
+| Jump, double jump, wall jump | Space | A |
+| Dash | Shift | X or RB |
+| Slide (hold) | C or Ctrl | B or LT |
+| Grapple (hold) | E or left mouse | RT |
+| Back to checkpoint / restart | R / Backspace | Select / Start |
+| Hide the UI / free the mouse | H / Esc | |
+
+- **Run:** full speed in a tenth of a second, then a sprint that builds while you commit to a direction; turning keeps the speed, reversing plants a foot
+- **Jump:** height follows how long you hold, with a softer top, coyote time after a ledge and a buffer before landing (which also saves your double jump)
+- **Dash:** a flat burst on the ground or in the air, refilled by floors, walls and rings; the only thing that breaks the glass
+- **Slide:** half height, faster downhill, and a jump out of it carries the speed; under a low roof it keeps crawling, so you cannot get stuck
+- **Wall run and wall jump:** a shallow arc along any tall wall, then a kick to the next one; no wall can be used twice in a row
+- **Ledge:** catches edges up to 2.35 m above your feet and pulls you over, or vaults the low ones without stopping
+- **Grapple:** a rope that takes up its own slack, so a swing keeps the speed you arrive with
+
+The body has no clips and no rig: each state sets targets for hips, hands and feet, and two-bone IK does the rest. Movement runs on its own 120 Hz tick, so it plays the same at any frame rate. **Tools ▸ Vertigo ▸ Check Moves** plays every move with simulated input and asserts the result, sends a bot round the course and throws random input at the collision. **Record Run** writes the bot's run to `Recordings/Vertigo`.
+
 ## 2D shaders scene
 
 An orthographic gallery wall of thirty 2D shaders: ten sprite effects, ten procedural FX panels and ten whole-panel scenes. Every effect reacts to the pointer (hover and click), every sprite is painted in code by the builder (no imported art), and the shaders are unlit, premultiplied-alpha and untagged so they work on a `SpriteRenderer` or a quad with both the Universal and the 2D renderer.
@@ -214,6 +245,7 @@ Whole-panel scenes:
 - `Assets/VfxShowcase/Editor/VfxShowcaseBuilder.Beyond.cs`: builds the Beyond scene, its fractured mesh and its screenshots (shaders are `Beyond*.shader`, shared helpers in `BeyondCommon.hlsl`)
 - `Assets/VfxShowcase/Generated/`: meshes, materials, post-processing profile and particle light prefab produced by the builder
 - `Assets/Entropy/`: the Entropy scene: easing curves (`Tween.cs`), shape layouts, the show that owns the blocks, buffer-instanced block and floor shaders, and the builder/recorder
+- `Assets/Vertigo/`: the Vertigo scene: movement (`RunnerMotor.cs`), procedural body, camera, effects, input, HUD, course shaders, the builder, and the scripted checks with their course bot
 - `Assets/Shader2DShowcase/Shaders/`: the 2D shaders (shared helpers in `Shader2DCommon.hlsl`: pointer uniforms, SDFs, noise, Voronoi, Bayer)
 - `Assets/Shader2DShowcase/Scripts/`: orthographic gallery camera, panel pointer feed (`_Pointer`, `_Click`), HUD and the liquid-orb spring
 - `Assets/Shader2DShowcase/Editor/`: `Shader2DShowcaseBuilder.cs` builds the scene, `Shader2DSpritePainter.cs` paints every sprite from SDFs, `Shader2DShowcaseCapture.cs` renders the screenshots
