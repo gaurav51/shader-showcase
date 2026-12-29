@@ -13,7 +13,7 @@ namespace UIShaders.EditorTools
     /// glass panels, a foil card, pill bars, a claim button, a ready frame, a cooldown.
     /// Menu: Tools &gt; UI Shaders &gt; Build Showcase
     /// </summary>
-    public static class UIShaderShowcaseBuilder
+    public static partial class UIShaderShowcaseBuilder
     {
         const string Root = "Assets/UIShaders/Showcase";
         const string SpriteDir = Root + "/Sprites";
@@ -59,30 +59,8 @@ namespace UIShaders.EditorTools
                 m.SetFloat("_Vignette", 0.72f);
                 m.SetFloat("_Stars", 0.85f);
             });
-            var panel = Mat("UI/Game/Rounded Panel", "GlassPanel", m =>
-            {
-                SetColor(m, "_TopColor", new Color(0.13f, 0.14f, 0.22f, 0.94f));
-                SetColor(m, "_BottomColor", new Color(0.05f, 0.055f, 0.09f, 0.96f));
-                m.SetFloat("_Radius", 26);
-                m.SetFloat("_Inset", 34);
-                m.SetFloat("_Border", 1.6f);
-                SetColor(m, "_BorderColor", new Color(0.93f, 0.76f, 0.40f, 1f));
-                m.SetFloat("_Highlight", 0.7f);
-                m.SetFloat("_Shadow", 26);
-                m.SetFloat("_ShadowAlpha", 0.55f);
-            });
-            var header = Mat("UI/Game/Gradient", "HeaderBar", m =>
-            {
-                SetColor(m, "_TopColor", new Color(0.22f, 0.16f, 0.10f, 0.95f));
-                SetColor(m, "_BottomColor", new Color(0.08f, 0.06f, 0.10f, 0.92f));
-                m.SetFloat("_RoundRadius", 18);
-                m.SetFloat("_Gloss", 0.35f);
-                m.SetFloat("_Shine", 0.45f);
-                m.SetFloat("_Border", 1.5f);
-                SetColor(m, "_BorderColor", new Color(0.95f, 0.80f, 0.42f, 1f));
-                m.SetFloat("_Vignette", 0);
-                m.SetFloat("_Stars", 0);
-            });
+            var panel = GlassPanelMat();
+            var header = HeaderBarMat();
             var claim = Mat("UI/Game/Gradient", "ClaimButton", m =>
             {
                 SetColor(m, "_TopColor", new Color(1f, 0.88f, 0.48f, 1f));
@@ -177,43 +155,12 @@ namespace UIShaders.EditorTools
                 m.SetFloat("_RoundRadius", 0);
             });
 
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-
-            var camGo = new GameObject("Main Camera");
-            camGo.tag = "MainCamera";
-            var cam = camGo.AddComponent<Camera>();
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.02f, 0.016f, 0.04f);
-            cam.orthographic = true;
-            cam.nearClipPlane = 0.3f;
-            cam.farClipPlane = 200f;
-            cam.transform.position = new Vector3(0, 0, -10);
-            camGo.AddComponent<AudioListener>();
-            if (camGo.GetComponent<UniversalAdditionalCameraData>() == null)
-                camGo.AddComponent<UniversalAdditionalCameraData>();
-
-            var canvasGo = new GameObject("Canvas");
-            var canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera = cam;
-            canvas.planeDistance = 100;
-            var scaler = canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
-            canvasGo.AddComponent<GraphicRaycaster>();
-
-            Stretch(canvasGo.transform, "Backdrop", white, backdrop);
-
-            var root = canvasGo.transform;
-            MakeImage(root, "Header", white, header, new Vector2(0, 478), new Vector2(820, 78));
-            Label(root, "Title", "UI SHADERS", 40, Gold, new Vector2(0, 486), new Vector2(760, 48));
-            Label(root, "Subtitle", "The effects live games put on buttons, cards, bars and windows", 16, Muted, new Vector2(0, 452), new Vector2(760, 24), FontStyle.Italic);
+            var root = NewShowcaseScene(out var scene);
+            Stretch(root, "Backdrop", white, backdrop);
+            Header(root, white, header, "UI SHADERS", "The effects live games put on buttons, cards, bars and windows");
 
             // ----- loadout -----
-            var left = MakeImage(root, "Loadout", white, panel, new Vector2(-610, -16), new Vector2(560, 800)).transform;
-            Label(left, "Heading", "LOADOUT", 26, Gold, new Vector2(0, 332), new Vector2(440, 36));
-            Label(left, "Sub", "skills  ·  vitals", 14, Muted, new Vector2(0, 300), new Vector2(440, 22), FontStyle.Italic);
+            var left = Panel(root, "Loadout", white, panel, -610, "LOADOUT", "skills  ·  vitals");
 
             Icon(left, "Ready", sword, ready, new Vector2(-120, 175));
             Icon(left, "Legendary", heart, glow, new Vector2(120, 175));
@@ -243,9 +190,7 @@ namespace UIShaders.EditorTools
             Label(root, "CardRarity", "HOLO FOIL", 13, Muted, new Vector2(0, -344), new Vector2(400, 20), FontStyle.Italic);
 
             // ----- rewards -----
-            var right = MakeImage(root, "Rewards", white, panel, new Vector2(610, -16), new Vector2(560, 800)).transform;
-            Label(right, "Heading", "REWARDS", 26, Gold, new Vector2(0, 332), new Vector2(440, 36));
-            Label(right, "Sub", "shop button  ·  reveal  ·  alert", 14, Muted, new Vector2(0, 300), new Vector2(440, 22), FontStyle.Italic);
+            var right = Panel(root, "Rewards", white, panel, 610, "REWARDS", "shop button  ·  reveal  ·  alert");
 
             MakeImage(right, "Claim", white, claim, new Vector2(0, 210), new Vector2(400, 96));
             Label(right, "ClaimText", "CLAIM", 32, Ink, new Vector2(0, 210), new Vector2(380, 48));
@@ -259,11 +204,95 @@ namespace UIShaders.EditorTools
 
             MakeImage(right, "Gem", gem, currency, new Vector2(0, -300), new Vector2(108, 108));
 
-            Label(root, "Footer", "UI/Game/*    ·    any Image    ·    Mask, Rect Mask 2D, CanvasGroup", 14, Muted, new Vector2(0, -500), new Vector2(1200, 24));
+            Footer(root);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log("UI shader showcase built at " + ScenePath);
+        }
+
+        static Material GlassPanelMat()
+        {
+            return Mat("UI/Game/Rounded Panel", "GlassPanel", m =>
+            {
+                SetColor(m, "_TopColor", new Color(0.13f, 0.14f, 0.22f, 0.94f));
+                SetColor(m, "_BottomColor", new Color(0.05f, 0.055f, 0.09f, 0.96f));
+                m.SetFloat("_Radius", 26);
+                m.SetFloat("_Inset", 34);
+                m.SetFloat("_Border", 1.6f);
+                SetColor(m, "_BorderColor", new Color(0.93f, 0.76f, 0.40f, 1f));
+                m.SetFloat("_Highlight", 0.7f);
+                m.SetFloat("_Shadow", 26);
+                m.SetFloat("_ShadowAlpha", 0.55f);
+            });
+        }
+
+        static Material HeaderBarMat()
+        {
+            return Mat("UI/Game/Gradient", "HeaderBar", m =>
+            {
+                SetColor(m, "_TopColor", new Color(0.22f, 0.16f, 0.10f, 0.95f));
+                SetColor(m, "_BottomColor", new Color(0.08f, 0.06f, 0.10f, 0.92f));
+                m.SetFloat("_RoundRadius", 18);
+                m.SetFloat("_Gloss", 0.35f);
+                m.SetFloat("_Shine", 0.45f);
+                m.SetFloat("_Border", 1.5f);
+                SetColor(m, "_BorderColor", new Color(0.95f, 0.80f, 0.42f, 1f));
+                m.SetFloat("_Vignette", 0);
+                m.SetFloat("_Stars", 0);
+            });
+        }
+
+        // Empty scene with an orthographic URP camera and a 1920x1080 camera-space canvas.
+        static Transform NewShowcaseScene(out UnityEngine.SceneManagement.Scene scene)
+        {
+            scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.02f, 0.016f, 0.04f);
+            cam.orthographic = true;
+            cam.nearClipPlane = 0.3f;
+            cam.farClipPlane = 200f;
+            cam.transform.position = new Vector3(0, 0, -10);
+            camGo.AddComponent<AudioListener>();
+            if (camGo.GetComponent<UniversalAdditionalCameraData>() == null)
+                camGo.AddComponent<UniversalAdditionalCameraData>();
+
+            var canvasGo = new GameObject("Canvas");
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = cam;
+            canvas.planeDistance = 100;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasGo.AddComponent<GraphicRaycaster>();
+            return canvasGo.transform;
+        }
+
+        static void Header(Transform root, Sprite white, Material header, string title, string subtitle)
+        {
+            MakeImage(root, "Header", white, header, new Vector2(0, 478), new Vector2(820, 78));
+            Label(root, "Title", title, 40, Gold, new Vector2(0, 486), new Vector2(760, 48));
+            Label(root, "Subtitle", subtitle, 16, Muted, new Vector2(0, 452), new Vector2(760, 24), FontStyle.Italic);
+        }
+
+        // A 560x800 glass panel; its content area is about ±246 x ±366 around the returned transform.
+        static Transform Panel(Transform root, string name, Sprite white, Material panel, float x, string heading, string sub)
+        {
+            var t = MakeImage(root, name, white, panel, new Vector2(x, -16), new Vector2(560, 800)).transform;
+            Label(t, "Heading", heading, 26, Gold, new Vector2(0, 332), new Vector2(440, 36));
+            Label(t, "Sub", sub, 14, Muted, new Vector2(0, 300), new Vector2(440, 22), FontStyle.Italic);
+            return t;
+        }
+
+        static void Footer(Transform root)
+        {
+            Label(root, "Footer", "UI/Game/*    ·    any Image    ·    Mask, Rect Mask 2D, CanvasGroup", 14, Muted, new Vector2(0, -500), new Vector2(1200, 24));
         }
 
         static Material Bar(string name, Color fill, Color hi, Color track, float amount)
@@ -356,7 +385,7 @@ namespace UIShaders.EditorTools
             return img;
         }
 
-        static void Stretch(Transform parent, string name, Sprite sprite, Material mat)
+        static UnityEngine.UI.Image Stretch(Transform parent, string name, Sprite sprite, Material mat)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -369,6 +398,7 @@ namespace UIShaders.EditorTools
             img.sprite = sprite;
             img.material = mat;
             img.raycastTarget = false;
+            return img;
         }
 
         static UnityEngine.UI.Image Icon(Transform parent, string name, Sprite sprite, Material mat, Vector2 pos)

@@ -1,0 +1,179 @@
+// A million particles, each on a damped spring toward its own place in a shape, stirred by an ABC
+// flow (an exact swirling solution of the fluid equations). The shapes: a spiral galaxy, a
+// pulsing star, a trefoil knot, DNA, a slice of a six-dimensional Calabi-Yau space turning through
+// its hidden dimensions, and the Lorenz butterfly, where the equation itself is the flow.
+#pragma kernel Init
+#pragma kernel Step
+
+#include "SimCommon.hlsl"
+
+struct Particle
+{
+    float4 pos;      // w = colour coordinate
+    float4 vel;      // w = unused
+};
+
+RWStructuredBuffer<Particle> _Particles;
+uint _Count;
+int _FormA;
+int _FormB;
+float _Morph;        // 0..1, particles leave A for B one after another
+float3 _RayO;        // the pointer as a ray through the world
+float3 _RayD;
+
+#define FORM_ATTRACTOR 5
+
+float2 CPow(float2 z, float e)
+{
+    float r = pow(max(dot(z, z), 1e-12), 0.5 * e);
+    float a = atan2(z.y, z.x) * e;
+    return r * float2(cos(a), sin(a));
+}
+
+float2 CMul(float2 a, float2 b) { return float2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
+
+float3 OnSphere(float2 h)
+{
+    float z = h.x * 2.0 - 1.0, a = h.y * TAU, r = sqrt(1.0 - z * z);
+    return float3(r * cos(a), z, r * sin(a));
+}
+
+// xyz = where this particle belongs, w = colour coordinate
+float4 Form(int form, uint id)
+{
+    float4 o = 0;
+    float4 h = Hash4(id);
+    float4 g = Hash4(id + 0x51f15eedu);
+    if (form == 0)
+    {
+        float2 n = Gauss(g.xy), m = Gauss(g.zw);
+        float r = 0.35 + 3.9 * pow(h.x, 0.75);
+        float a = floor(h.y * 2.0) * TAU * 0.5 + log(r) * 2.7 + n.x * 0.34 / sqrt(r) - _T * 0.22;
+        if (h.w > 0.72) a = h.y * TAU;
+        o = h.w < 0.16 ? float4(float3(n.x, m.x * 0.7, n.y) * 0.34, 0.90)
+                       : float4(cos(a) * r, m.x * 0.07 * (1.0 + 1.5 * exp(-r)), sin(a) * r, 1.02 + r * 0.10 + n.y * 0.05);
+    }
+    else if (form == 1)
+    {
+        float3 d = OnSphere(h.xy);
+        float w = sin(d.x * 5.0 + _T) * sin(d.y * 6.0 + _T * 0.8) * sin(d.z * 5.0 - _T * 0.9);
+        float spike = pow(abs(sin(d.x * 3.0 + _T * 0.3) * sin(d.y * 4.0) * sin(d.z * 3.0 + _T * 0.2)), 3.0);
+        float r = h.z < 0.75 ? 2.0 + 0.55 * w + spike * 1.4 * h.w : 1.1 * pow(h.w, 0.33);
+        o = float4(d * r, 0.35 + w * 0.35 + (r - 2.0) * 0.12);
+    }
+    else if (form == 2)
+    {
+        float t = h.x * TAU + _T * 0.08;
+        float3 c = float3(sin(t) + 2.0 * sin(2.0 * t), cos(t) - 2.0 * cos(2.0 * t), -sin(3.0 * t));
+        float3 tan1 = normalize(float3(cos(t) + 4.0 * cos(2.0 * t), -sin(t) + 4.0 * sin(2.0 * t), -3.0 * cos(3.0 * t)));
+        float3 u = normalize(cross(tan1, float3(0.3, 0.2, 1.0))), v = cross(tan1, u);
+        float strand = floor(h.y * 9.0) / 9.0 * TAU + t * 5.0 + (h.z - 0.5) * 0.25;
+        float a = h.w < 0.7 ? strand : h.y * TAU;
+        o = float4((c + (u * cos(a) + v * sin(a)) * 0.42) * 1.02, h.x * 1.0 + 0.1 * cos(a));
+    }
+    else if (form == 3)
+    {
+        float y = (h.x - 0.5) * 7.6;
+        float a = y * 1.6 + _T * 0.5;
+        float2 n = Gauss(g.xy) * 0.075;
+        float3 p;
+        float tint;
+        if (h.w < 0.62)
+        {
+            float s = h.y < 0.5 ? 0.0 : TAU * 0.40;
+            p = float3(cos(a + s) * 1.15 + n.x, y + n.y, sin(a + s) * 1.15 + Gauss(g.zw).x * 0.075);
+            tint = s > 0.0 ? 0.62 : 0.10;
+        }
+        else
+        {
+            float ry = (floor(h.x * 44.0) + 0.5) / 44.0 * 7.6 - 3.8;
+            float ra = ry * 1.6 + _T * 0.5;
+            float3 e0 = float3(cos(ra), 0.0, sin(ra)) * 1.15, e1 = float3(cos(ra + TAU * 0.40), 0.0, sin(ra + TAU * 0.40)) * 1.15;
+            p = lerp(e0, e1, h.y) + float3(n.x, ry + n.y, n.x) * float3(0.5, 1.0, 0.5);
+            tint = (h.y < 0.5 ? 0.25 : 0.45) + 0.12 * fmod(floor(h.x * 44.0), 3.0);
+        }
+        p.xy = float2(p.x * 0.90 - p.y * 0.43, p.x * 0.43 + p.y * 0.90);
+        o = float4(p, tint);
+    }
+    else
+    {
+        // Calabi-Yau: the surface z1^5 + z2^5 = 1, in 25 patches
+        float2 uv = h.xy;
+        if (g.x < 0.30) uv.x = floor(uv.x * 11.0) / 10.0;             // draw some of the grid lines
+        else if (g.x < 0.60) uv.y = floor(uv.y * 11.0) / 10.0;
+        float a1 = uv.x * 2.0 - 1.0, b1 = uv.y * TAU * 0.25;
+        float k1 = floor(h.z * 5.0), k2 = floor(h.w * 5.0);
+        float2 cz = float2(cos(b1) * cosh(a1), -sin(b1) * sinh(a1));
+        float2 sz = float2(sin(b1) * cosh(a1), cos(b1) * sinh(a1));
+        float2 z1 = CMul(float2(cos(TAU * k1 / 5.0), sin(TAU * k1 / 5.0)), CPow(cz, 0.4));
+        float2 z2 = CMul(float2(cos(TAU * k2 / 5.0), sin(TAU * k2 / 5.0)), CPow(sz, 0.4));
+        float turn = _T * 0.35;
+        o = float4(float3(z1.x, z2.x, cos(turn) * z1.y + sin(turn) * z2.y) * 2.15, (k1 + k2) * 0.13 + a1 * 0.08);
+    }
+    return o;
+}
+
+float3 Abc(float3 p)
+{
+    return float3(sin(p.z) + cos(p.y), sin(p.x) + cos(p.z), sin(p.y) + cos(p.x));
+}
+
+// Lorenz's weather equations, scaled to the stage with their z axis up
+float3 Lorenz(float3 q)
+{
+    float3 p = clamp(float3(q.x, q.z, q.y) / 0.135, -60.0, 60.0) + float3(0.0, 0.0, 25.0);
+    float3 d = float3(10.0 * (p.y - p.x), p.x * (28.0 - p.z) - p.y, p.x * p.y - 8.0 / 3.0 * p.z);
+    return d.xzy * 0.135;
+}
+
+[numthreads(256, 1, 1)]
+void Init(uint id : SV_DispatchThreadID)
+{
+    float4 h = Hash4(id + 99u);
+    Particle p;
+    p.pos = float4(OnSphere(h.xy) * 7.0 * pow(h.z, 0.33), h.w);
+    p.vel = 0;
+    _Particles[id] = p;
+}
+
+[numthreads(256, 1, 1)]
+void Step(uint id : SV_DispatchThreadID)
+{
+    Particle p = _Particles[id];
+    float4 h = Hash4(id + 0x9e3779b9u);
+    int form = _Morph > h.x * 0.85 + 0.05 ? _FormB : _FormA;
+    float3 x = p.pos.xyz, v = p.vel.xyz;
+    float tint;
+
+    if (form == FORM_ATTRACTOR)
+    {
+        float3 mid = x + Lorenz(x) * 0.17 * _Dt;                      // midpoint step: Euler would spiral outward
+        x += Lorenz(mid) * 0.34 * _Dt;
+        v *= exp(-_Dt * 3.0);
+        tint = 0.95 + length(Lorenz(x)) * 0.012 + x.x * 0.10;
+    }
+    else
+    {
+        float4 target = Form(form, id);
+        float k = 5.0 + h.y * 9.0;
+        v += ((target.xyz - x) * k + (Abc(x * 1.3 + _T * 0.3) + 0.6 * Abc(x.zxy * 2.9 - _T * 0.4)) * (0.22 + 0.25 * h.z)) * _Dt;
+        v *= exp(-_Dt * (2.6 + h.y * 1.4));
+        tint = target.w;
+    }
+
+    // the pointer: pass by and particles part, hold and they fall into orbit round it, let go and they fly
+    float3 toRay = _RayO + _RayD * dot(x - _RayO, _RayD) - x;
+    float d2 = dot(toRay, toRay);
+    float3 inward = toRay / sqrt(d2 + 0.02);
+    float moved = saturate(length(_Pointer.zw) * 40.0);
+    v -= inward * exp(-d2 * 6.0) * moved * 26.0 * _Dt;
+    float3 swirl = cross(_RayD, inward);
+    float3 toMid = _RayO + _RayD * dot(-_RayO, _RayD) - x;        // a point on the ray beside the shape
+    v += _Hold * (inward * 26.0 + swirl * 20.0 + toMid * 5.0) * exp(-d2 * 0.35) * _Dt;
+    v -= _Burst * (inward + normalize(toMid + 1e-4) * 0.8) * (5.0 + 16.0 * h.w) * exp(-d2 * 0.30);
+
+    x += v * _Dt;
+    p.pos = float4(x, lerp(p.pos.w, tint, 1.0 - exp(-_Dt * 2.0)));
+    p.vel = float4(v, 0.0);
+    _Particles[id] = p;
+}

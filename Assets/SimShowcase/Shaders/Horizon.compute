@@ -1,0 +1,500 @@
+// A black hole, and what falls into it. Lengths are in horizon radii, the speed of light is 1.
+// Gas: a million particles in the hole's gravity, dragged along by their neighbours through a grid.
+// Light: space is treated as a river that falls into the hole, faster than light inside the horizon
+// (Gullstrand and Painleve's form of Schwarzschild's solution). Rays are followed back up that river,
+// which bends and shifts them exactly for one hole, and only to a likeness for two.
+#pragma kernel Noise
+#pragma kernel Sky
+#pragma kernel Move
+#pragma kernel Clear
+#pragma kernel Splat
+#pragma kernel Merge
+#pragma kernel Trace
+
+SamplerState sampler_LinearRepeat;
+#include "SimCommon.hlsl"
+
+// must match HorizonSim.cs
+#define GAS 1048576
+#define GR 128
+#define GP 384
+#define GH 32
+#define NEAR 0.9
+#define FAR 45.0
+#define FLAT 0.30            // the grid is a wedge this steep around the equator
+#define PI 3.14159265
+#define WIDE 1600.0
+#define TALL 900.0
+
+RWTexture3D<float4> _NoiseOut;
+Texture3D<float4> _Noise;
+RWTexture2D<float4> _SkyOut;
+Texture2D<float4> _SkyMap;
+RWStructuredBuffer<float4> _PlaceRW;    // where, heat
+RWStructuredBuffer<float4> _SpeedRW;    // velocity, state: 0 part of the star, 1 free, 2 gone
+RWStructuredBuffer<int> _CellsRW;       // per cell: how many, their velocity, their heat
+RWTexture3D<float4> _FlowRW;            // mean velocity, density
+Texture3D<float4> _Flow;
+RWTexture3D<float> _HeatRW;
+Texture3D<float> _Heat;
+RWTexture2D<float4> _Image;
+
+float4 _HoleA, _HoleB;                  // place, horizon radius
+float3 _Pull;                           // the second hole tugs the first one, and we ride on the first
+float4 _Star;                           // place, radius left
+float3 _StarSpeed;
+float _Way;                             // 1: a black hole. -1: the same film backwards, a white one
+float _Step, _Settle, _Feed, _Erupt, _Reset, _Seed, _Bright, _Jet, _Fabric, _Glow, _Flash, _Hover, _SkyKind;
+float4 _Wave;                           // strength, phase, waves per length, calm inside this radius
+float4 _Touch;                          // pointer on the equator, reach
+float _Draw, _Blast;
+float3 _Eye, _EyeX, _EyeY, _EyeZ;
+int _Frame;
+
+float Value(float3 p, int wrap)
+{
+    int3 c = int3(floor(p));
+    float3 t = p - c;
+    t = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+    float sum = 0.0;
+    for (int k = 0; k < 8; k++)
+    {
+        int3 o = int3(k & 1, (k >> 1) & 1, k >> 2);
+        uint3 q = uint3(c + o + wrap * 64) % uint(wrap);
+        float3 w = o == 1 ? t : 1.0 - t;
+        sum += Hash4(q.x + q.y * 257u + q.z * 65537u + uint(wrap) * 7331u).x * w.x * w.y * w.z;
+    }
+    return sum;
+}
+
+[numthreads(4, 4, 4)]
+void Noise(uint3 id : SV_DispatchThreadID)
+{
+    float3 p = (id + 0.5) / 64.0;
+    float a = 0.0, b = 0.0, amp = 0.55;
+    for (int k = 0, w = 4; k < 4; k++, w *= 2) { a += amp * Value(p * w, w); b += amp * Value(p.zxy * w + 0.37, w); amp *= 0.5; }
+    _NoiseOut[id] = float4(a / 1.03, b / 1.03, Value(p * 16.0, 16), Value(p * 32.0, 32));
+}
+
+float3 Toward(float2 uv)
+{
+    float a = (uv.x - 0.5) * TAU, y = sin((uv.y - 0.5) * PI);
+    return float3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y));
+}
+
+float Fbm(float3 p, int octaves)
+{
+    float sum = 0.0, amp = 0.5;
+    for (int k = 0; k < octaves; k++) { sum += amp * (Value(p, 4096) - 0.5); amp *= 0.54; p = p.yzx * 2.03 + 7.7; }
+    return sum;
+}
+
+// the glow behind the stars: a galaxy seen from inside, with dust and nebulae. Two skies, one per side of the hole
+[numthreads(8, 8, 1)]
+void Sky(uint2 id : SV_DispatchThreadID)
+{
+    float3 d = Toward((id + 0.5) / float2(2048.0, 1024.0)), s = d + _SkyKind * 13.7;
+    float3 pole = normalize(_SkyKind > 0.5 ? float3(0.7, 0.5, -0.4) : float3(-0.35, 0.8, 0.45));
+    float3 mid = normalize(cross(pole, float3(0.3, 0.1, 1.0)));
+    float up = dot(d, pole) + 0.10 * Fbm(s * 2.5 + 3.0, 5), toMid = dot(d, mid) * 0.5 + 0.5;
+    float band = exp(-up * up * lerp(38.0, 9.0, pow(saturate(toMid), 5.0))) * lerp(0.35, 1.7, toMid * toMid);
+    float dust = smoothstep(-0.02, 0.22, Fbm(s * 4.0 + 17.0, 8) + 0.16 - abs(up) * 1.5);
+    float cloud = pow(saturate(Fbm(s * 1.8 + 31.0, 8) * 1.7 + 0.42), 3.0), veil = pow(saturate(Fbm(s * 2.6 + 57.0, 8) * 1.7 + 0.40), 4.0);
+    float3 warm = _SkyKind > 0.5 ? float3(0.55, 0.95, 1.0) : float3(1.0, 0.76, 0.52);
+    float3 a = _SkyKind > 0.5 ? float3(0.05, 0.42, 0.30) : float3(0.08, 0.16, 0.50), b = _SkyKind > 0.5 ? float3(0.42, 0.55, 0.06) : float3(0.55, 0.10, 0.24);
+    float3 c = warm * band * (0.75 + 0.9 * Fbm(s * 9.0, 5)) * 0.20 * (1.0 - 0.86 * dust);
+    c += a * cloud * 0.42 + b * veil * 0.50 * (0.3 + band);
+    _SkyOut[id] = float4(max(c, 0.0), 1.0);
+}
+
+// ---------------------------------------------------------------- gas
+
+float3 ToGrid(float3 p)
+{
+    float r = length(p.xz);
+    return float3(log(max(r, 1e-3) / NEAR) / log(FAR / NEAR), atan2(p.z, p.x) / TAU + 0.5, p.y / max(r, 1e-3) / FLAT * 0.5 + 0.5);
+}
+
+float3 FromGrid(float3 g)
+{
+    float r = NEAR * pow(FAR / NEAR, g.x), a = (g.y - 0.5) * TAU;
+    return float3(cos(a) * r, (g.z * 2.0 - 1.0) * FLAT * r, sin(a) * r);
+}
+
+// Paczynski and Wiita's trick: Newton's gravity, but measured from the horizon. It has the real last stable orbit
+float3 Gravity(float3 p)
+{
+    float3 a = p - _HoleA.xyz, b = p - _HoleB.xyz;
+    float ra = length(a), rb = length(b), da = max(ra - _HoleA.w, 0.12), db = max(rb - _HoleB.w, 0.12);
+    return -0.5 * (_HoleA.w * a / (ra * da * da) + _HoleB.w * b / (rb * db * db)) - _Pull;
+}
+
+float RoundSpeed(float r) { return sqrt(0.5 * _HoleA.w * r) / max(r - _HoleA.w, 0.3); }
+
+void Orbiting(uint id, float4 h, float4 g, out float3 p, out float3 v)
+{
+    float r = _HoleA.w * (3.0 + 10.5 * pow(h.x, 0.8)), a = h.y * TAU;
+    p = float3(cos(a), (h.z - 0.5) * 0.10, sin(a)) * r;
+    v = float3(-sin(a), 0.0, cos(a)) * RoundSpeed(r) + (g.xyz - 0.5) * 0.02;
+}
+
+[numthreads(256, 1, 1)]
+void Move(uint id : SV_DispatchThreadID)
+{
+    float4 a = _PlaceRW[id], b = _SpeedRW[id];
+    float4 own = Hash4(id * 3u + 1u), h = Hash4(id * 7u + uint(_Frame) * 2654435u), g = Hash4(id * 7u + uint(_Frame) * 2654435u + 3u);
+    float3 p = a.xyz, v = b.xyz;
+    float heat = a.w, state = b.w;
+    if (_Reset > 0.5) state = 0.0;
+
+    if (state < 0.5)
+    {
+        // still held together by the star's own gravity; the outside of it goes first
+        float2 n = Gauss(own.xy), m = Gauss(own.zw);
+        float depth = pow(frac(own.x * 97.0 + own.w), 0.4);
+        float3 o = normalize(float3(n, m.x) + 1e-4) * depth * 1.5;
+        float away = length(_Star.xyz);
+        p = _Star.xyz + o;
+        v = _StarSpeed + cross(float3(0.0, 0.035, 0.0), o);
+        heat = 3.6 + 3.0 * (1.0 - depth);
+        if ((_Star.w > 0.0 || _Settle < 1.5) && away < lerp(5.2, 11.5, pow(depth, 3.0))) state = 1.0;
+        if (_Settle > 1.5 && h.w < _Dt * 1.6) { Orbiting(id, h, g, p, v); heat = 3.0; state = 1.0; }
+        if (_Erupt > 0.5 && _Reset < 0.5) state = 2.0;
+    }
+    else if (state > 1.5)
+    {
+        if (_Erupt > 0.5 && h.w < _Dt * 0.7)
+        {
+            float y = (h.x + g.x - 1.0) * 0.27, q = h.y * TAU;
+            float3 d = float3(cos(q) * sqrt(1.0 - y * y), y, sin(q) * sqrt(1.0 - y * y));
+            float lane = 0.5 + 0.5 * sin(q * 5.0 + _T * 1.4);
+            p = d * _HoleA.w * 1.12;
+            v = d * (0.80 + 0.40 * lane * g.y) + float3(-d.z, 0.0, d.x) * 0.35;
+            heat = 5.0 + 6.0 * g.z;
+            state = 1.0;
+        }
+        else if (_Feed > 0.0 && h.w < _Dt * _Feed)
+        {
+            Orbiting(id, h, g, p, v);
+            float r = _HoleA.w * (9.0 + 6.0 * g.w);
+            p *= r / length(p); v = float3(-p.z, 0.0, p.x) / r * RoundSpeed(r) * 0.97;
+            heat = 2.0;
+            state = 1.0;
+        }
+    }
+    else
+    {
+        if (_Erupt > 0.5 && _Reset < 0.5 && heat < 1.0) state = 2.0;         // last age's gas is not on this side
+        float3 uvw = ToGrid(p);
+        float4 flow = 0.0;
+        if (all(uvw > 0.0) && all(uvw < 1.0)) flow = _Flow.SampleLevel(sampler_LinearRepeat, uvw, 0);
+        float3 rub = flow.xyz - v;
+        float grip = saturate(flow.w * 3.0) * (_Erupt > 0.5 ? 0.02 : 0.22);
+        float k = 1.0 - exp(-grip * _Step);
+        v += rub * k;
+        heat += dot(rub, rub) * k * 26.0;
+        float r = length(p.xz);
+        heat = lerp(heat, _Erupt > 0.5 ? 1.2 : 2.0, 1.0 - exp(-_Step * 0.008));
+        // turbulence we cannot resolve: it rounds the orbits, flattens the disc and lets gas sink
+        if (_Settle > 0.0 && r > 2.6 * _HoleA.w)
+        {
+            float3 aim = float3(-p.z, 0.0, p.x) / r * RoundSpeed(r) - float3(p.x, 0.0, p.z) / r * 0.030;
+            v = lerp(v, aim, 1.0 - exp(-_Settle * _Step * 0.020 * smoothstep(34.0, 12.0, r)));
+            v += (h.xyz - 0.5) * float3(0.030, 0.014, 0.030) * sqrt(_Step * 0.3) * RoundSpeed(r);
+        }
+        if (_Feed > 0.0 && r > 15.0 && h.w < _Dt * 0.35) { Orbiting(id, h, g, p, v); heat = 2.0; }      // what flew far comes round again
+        if (_Touch.w > 0.0)
+        {
+            float3 to = _Touch.xyz - p;
+            float d = length(to);
+            if (_Draw > 0.5) v += to / (d + 0.6) * exp(-d * d / (_Touch.w * _Touch.w * 4.0)) * 0.10 * _Step;
+            if (_Blast > 0.5 && d < _Touch.w * 1.6) { v -= to / (d + 0.1) * 0.55 * (1.0 - d / (_Touch.w * 1.6)) * (0.5 + h.x); v.y += (h.y - 0.5) * 0.35; heat += 9.0 * (1.0 - d / (_Touch.w * 1.6)); }
+        }
+        float dt = _Step / 4.0;
+        for (int s = 0; s < 4; s++) { v += Gravity(p) * dt; v *= min(1.0, 0.97 / max(length(v), 1e-4)); p += v * dt; }
+        if (length(p - _HoleA.xyz) < _HoleA.w * 1.04 || length(p - _HoleB.xyz) < _HoleB.w * 1.04 || length(p) > FAR * 1.3) state = 2.0;
+    }
+    _PlaceRW[id] = float4(p, min(heat, 14.0));
+    _SpeedRW[id] = float4(v, state);
+}
+
+uint Cell(uint3 c) { return (c.x + GR * (c.y + GP * c.z)) * 5u; }
+
+[numthreads(256, 1, 1)]
+void Clear(uint id : SV_DispatchThreadID) { for (uint k = 0; k < 5u; k++) _CellsRW[id * 5u + k] = 0; }
+
+[numthreads(256, 1, 1)]
+void Splat(uint id : SV_DispatchThreadID)
+{
+    float4 b = _SpeedRW[id], a = _PlaceRW[id];
+    if (b.w < 0.5 || b.w > 1.5) return;
+    float4 h = Hash4(id * 5u + uint(_Frame) * 1234567u);
+    float3 g = ToGrid(a.xyz) * float3(GR, GP, GH) + h.xyz - 0.5;      // land in a random near cell: smooth once averaged over time
+    if (g.x < 0.0 || g.z < 0.0 || g.x >= float(GR) || g.z >= float(GH)) return;
+    uint c = Cell(uint3(uint(g.x), uint(g.y + float(GP)) % uint(GP), uint(g.z)));
+    InterlockedAdd(_CellsRW[c], 1);
+    int4 add = int4(round(float4(b.xyz * 1024.0, a.w * 256.0)));
+    InterlockedAdd(_CellsRW[c + 1u], add.x);
+    InterlockedAdd(_CellsRW[c + 2u], add.y);
+    InterlockedAdd(_CellsRW[c + 3u], add.z);
+    InterlockedAdd(_CellsRW[c + 4u], add.w);
+}
+
+[numthreads(4, 4, 4)]
+void Merge(uint3 id : SV_DispatchThreadID)
+{
+    float3 p = FromGrid((id + 0.5) / float3(GR, GP, GH));
+    float r = length(p.xz);
+    uint c = Cell(id);
+    float many = _CellsRW[c];
+    float dense = many * (60.0 / (r * r * r));                        // cells grow with the cube of the radius; about 1 in a full disc
+    // carry the last picture along with the flow, then mix the new one in
+    float4 here = _Flow.SampleLevel(sampler_LinearRepeat, (id + 0.5) / float3(GR, GP, GH), 0);
+    float3 from = ToGrid(p - here.xyz * _Step);
+    from.x = clamp(from.x, 0.5 / GR, 1.0 - 0.5 / GR); from.z = clamp(from.z, 0.5 / GH, 1.0 - 0.5 / GH);
+    float4 old = _Flow.SampleLevel(sampler_LinearRepeat, from, 0);
+    float oldHeat = _Heat.SampleLevel(sampler_LinearRepeat, from, 0);
+    if (_Reset > 0.5) { old = 0.0; oldHeat = 0.0; }
+    float4 fresh = old;
+    float heat = oldHeat;
+    if (many > 0.0)
+    {
+        float k = old.w > 1e-4 ? saturate(0.12 + 0.05 * many) : 1.0;
+        fresh.xyz = lerp(old.xyz, float3(_CellsRW[c + 1u], _CellsRW[c + 2u], _CellsRW[c + 3u]) / (1024.0 * many), k);
+        heat = lerp(oldHeat, _CellsRW[c + 4u] / (256.0 * many), k);
+    }
+    fresh.w = lerp(old.w, dense, 0.14);
+    _FlowRW[id] = fresh;
+    _HeatRW[id] = heat;
+}
+
+// ---------------------------------------------------------------- light
+
+float4 NoiseAt(float3 p) { return _Noise.SampleLevel(sampler_LinearRepeat, p, 0); }
+
+// colour of something glowing at t thousand degrees
+float3 Glowing(float t)
+{
+    float3 c = float3(1.0, 2.31, 6.28) / (exp(float3(22.1, 26.2, 32.0) / max(t, 0.6)) - 1.0);
+    return c / max(max(c.r, c.g), max(c.b, 1e-6)) * pow(max(t, 0.6) / 5.0, 2.4);
+}
+
+float3 Stars(float3 d)
+{
+    float3 c = 0.0;
+    for (int k = 0; k < 2; k++)
+    {
+        float size = k == 0 ? 34.0 : 90.0;
+        float3 a = abs(d);
+        float2 q = a.x > a.y && a.x > a.z ? d.yz / a.x : a.y > a.z ? d.xz / a.y : d.xy / a.z;
+        uint face = a.x > a.y && a.x > a.z ? (d.x > 0.0 ? 0u : 1u) : a.y > a.z ? (d.y > 0.0 ? 2u : 3u) : (d.z > 0.0 ? 4u : 5u);
+        float2 u = (q * 0.5 + 0.5) * size, cell = floor(u);
+        float4 h = Hash4(uint(cell.x) + uint(cell.y) * 131u + face * 70001u + uint(k) * 900001u + uint(_SkyKind) * 5000011u);
+        float2 to = (u - cell - 0.08 - 0.84 * h.xy) / size;
+        float light = pow(h.z, k == 0 ? 7.0 : 4.0) * (k == 0 ? 6.0 : 1.6);
+        c += lerp(float3(1.0, 0.62, 0.36), float3(0.62, 0.78, 1.0), h.w) * light * exp(-dot(to, to) * (k == 0 ? 1.1e6 : 2.2e6));
+    }
+    return c;
+}
+
+float3 SkyAt(float3 d)
+{
+    float2 uv = float2(atan2(d.z, d.x) / TAU + 0.5, asin(clamp(d.y, -1.0, 1.0)) / PI + 0.5);
+    return _SkyMap.SampleLevel(sampler_LinearRepeat, uv, 0).rgb + Stars(d);
+}
+
+float Ripple(float2 at)
+{
+    float r = length(at);
+    return _Wave.x * cos(2.0 * atan2(at.y, at.x) - _Wave.y + r * _Wave.z) * smoothstep(_Wave.w, _Wave.w + 3.0, r) / (1.0 + 0.05 * r);
+}
+
+float Sheet(float2 at)
+{
+    float a = length(at - _HoleA.xz), b = length(at - _HoleB.xz);
+    return -3.0 - 4.5 * (_HoleA.w / sqrt(a + 0.35) + _HoleB.w / sqrt(b + 0.35)) + 2.4 + Ripple(at) * 1.5;
+}
+
+// How fast space falls here. Two rivers cannot simply be added: each hole would then drift in the other's.
+// So close to either one only its own counts.
+float3 River(float3 x)
+{
+    float3 a = x - _HoleA.xyz, b = x - _HoleB.xyz;
+    float ra = length(a), rb = length(b), ga = _HoleA.w / (ra * ra), gb = _HoleB.w / (rb * rb);
+    return -_Way * (ga * ga * sqrt(_HoleA.w / ra) / ra * a + gb * gb * sqrt(_HoleB.w / rb) / rb * b) / (ga * ga + gb * gb);
+}
+
+void Flowing(float3 x, float3 p, out float3 dx, out float3 dp)
+{
+    float3 river = River(x), a = x - _HoleA.xyz;
+    float ra = length(a);
+    dx = -(normalize(p) + river);
+    a /= ra;
+    dp = -_Way * sqrt(_HoleA.w / ra) / ra * (p - 1.5 * dot(a, p) * a);
+    if (_HoleB.w < 0.001) return;
+    float e = 0.006 * min(ra, distance(x, _HoleB.xyz)), now = dot(river, p);
+    dp = (float3(dot(River(x + float3(e, 0, 0)), p), dot(River(x + float3(0, e, 0)), p), dot(River(x + float3(0, 0, e)), p)) - now) / e;
+}
+
+// how much redder light arrives than it left something moving with v
+float Shift(float3 x, float3 p, float3 v)
+{
+    float3 u = v - River(x);
+    float s2 = dot(u, u);
+    u *= min(1.0, 0.96 / max(sqrt(s2), 1e-4));
+    float w = length(p);
+    return sqrt(1.0 - dot(u, u)) / (w * (1.0 - dot(p / w, u)));
+}
+
+float3 Surface(float3 n)
+{
+    float3 q = n * 1.3 + _T * float3(0.004, 0.003, 0.0);
+    float g = NoiseAt(q * 0.8 + (NoiseAt(q * 0.5).xyz - 0.5) * 0.12).x * 0.65 + NoiseAt(q * 2.2 - _T * 0.006).y * 0.35;
+    return float3(1.0, 0.50, 0.16) * (0.5 + 5.5 * pow(saturate(g), 2.2));
+}
+
+[numthreads(8, 8, 1)]
+void Trace(uint2 id : SV_DispatchThreadID)
+{
+    float grain = frac(52.9829189 * frac(dot(float2(id) + float(uint(_Frame) % 64u) * 5.588238, float2(0.06711056, 0.00583715))));
+    float4 shake = Hash4(uint(_Frame));
+    float2 s = (id + 0.5 + (shake.xy - 0.5) * 0.9) / float2(WIDE, TALL) * 2.0 - 1.0;
+    float3 look = normalize(_EyeZ + _EyeX * s.x + _EyeY * s.y), x = _Eye;
+
+    // the camera hangs still unless it is falling: against the river it moves, and that shifts what it sees
+    float3 w = -River(x) * _Hover;
+    w *= min(1.0, 0.985 / max(length(w), 1e-5));
+    float gamma = 1.0 / sqrt(1.0 - dot(w, w)), kw = -dot(look, w);
+    float3 p = (-look / gamma + w * (1.0 + gamma / (gamma + 1.0) * kw)) / (1.0 + kw);
+    p = normalize(p) * gamma * (1.0 + kw);
+
+    float3 col = 0.0;
+    float left = 1.0;
+    bool lost = false, first = true;
+    float side = x.y - Sheet(x.xz);
+    float axisS = 1.0;
+    float3 toHole = 0.0;
+    if (_Star.w > 0.0) { float d = length(_Star.xyz); toHole = _Star.xyz / d; axisS = 1.0 + 5.0 * pow(4.6 / d, 3.0); }
+
+    [loop] for (int i = 0; i < 230; i++)
+    {
+        float3 a = x - _HoleA.xyz, b = x - _HoleB.xyz;
+        float ra = length(a), rb = length(b), r = length(x), flatR = length(x.xz), high = abs(x.y);
+        float dt = 0.10 * min(ra, rb);
+        bool wedge = flatR > NEAR && flatR < FAR * 0.9;
+        if (wedge) dt = min(dt, max(0.030 * flatR + 0.01, (high - 0.13 * flatR) * 0.7));
+        dt = clamp(dt, 0.004, 2.5);
+
+        // the star
+        if (_Star.w > 0.0)
+        {
+            float3 q = x - _Star.xyz;
+            float along = dot(q, toHole);
+            q = (q - toHole * along) * sqrt(axisS) + toHole * along / axisS;
+            float d = (length(q) - _Star.w) / sqrt(axisS);
+            if (d < 0.03) { col += left * Surface(normalize(q)) * pow(Shift(x, p, _StarSpeed), 2.0); left = 0.0; break; }
+            dt = min(dt, max(d * 0.6, 0.025));
+            col += left * float3(1.0, 0.42, 0.12) * 0.55 * exp(-d * 2.6 / _Star.w) * dt;
+        }
+        if (first) { dt *= grain; first = false; }
+
+        float3 dx, dp, dx2, dp2;
+        Flowing(x, p, dx, dp);
+        Flowing(x + dx * dt * 0.5, p + dp * dt * 0.5, dx2, dp2);
+        float3 old = x;
+        x += dx2 * dt; p += dp2 * dt;
+        float far = length(dx2) * dt;
+
+        // gas
+        if (wedge && high < FLAT * flatR)
+        {
+            float3 g = ToGrid(x);
+            float4 flow = _Flow.SampleLevel(sampler_LinearRepeat, g, 0);
+            if (flow.w > 0.002)
+            {
+                // finer than the grid: threads wound up by the flow, in two takes that fade into each other
+                float turn = dot(flow.xyz, float3(-x.z, 0.0, x.x)) / (flatR * flatR) * _Step / max(_Dt, 1e-4), phase = _T / 5.0, fine = 0.0;
+                float ang = atan2(x.z, x.x);
+                for (int k = 0; k < 2; k++)
+                {
+                    float ph = frac(phase + k * 0.5), was = ang - turn * (ph - 0.5) * 5.0;
+                    float3 q = float3(cos(was), 0.0, sin(was)) * (0.34 + 0.05 * k);
+                    float lr = log(flatR);
+                    float n = NoiseAt(float3(q.xz * 0.8, lr * 2.6 + k * 0.37)).x * 0.50 + NoiseAt(float3(q.xz * 1.5, lr * 6.5 + x.y / flatR * 0.9)).y * 0.35 + NoiseAt(float3(q.xz * 3.0, lr * 15.0)).x * 0.15;
+                    fine += n * (1.0 - abs(ph * 2.0 - 1.0));
+                }
+                float dense = flow.w / (1.0 + 0.22 * flow.w) * (0.04 + 2.6 * smoothstep(0.40, 0.66, fine));
+                float shift = Shift(x, p, flow.xyz), heat = _Heat.SampleLevel(sampler_LinearRepeat, g, 0);
+                float warm = 1.5 + 3.0 * pow(abs(3.0 * _HoleA.w / max(flatR, 2.0)), 0.85) * saturate(_Settle) + min(heat, 7.0) * 0.34 + 2.0 * _Erupt;
+                float3 light = Glowing(warm * lerp(0.55, 1.45, smoothstep(0.36, 0.70, fine)) * clamp(shift, 0.35, 1.35)) * min(shift * shift, 2.2);
+                float hide = 1.0 - exp(-dense * far * 1.9);
+                col += left * light * float3(1.12, 0.84, 0.60) * hide * _Bright;
+                left *= 1.0 - hide * 0.92;
+            }
+        }
+
+        // jets
+        if (_Jet > 0.0)
+        {
+            float up = abs(x.y), wide = 0.03 + 0.10 * up, q = flatR / wide;
+            if (q < 2.6 && up > 1.0 && up < 36.0)
+            {
+                float knot = NoiseAt(float3(x.xz / wide * 0.09, up * 0.045 - _T * 0.42)).x * 0.7 + NoiseAt(float3(x.xz / wide * 0.2 + 0.4, up * 0.13 - _T * 0.9)).y * 0.5;
+                float core = exp(-q * q * 1.6) * (0.25 + 1.6 * smoothstep(0.42, 0.85, knot)) + 0.35 * exp(-(q - 1.25) * (q - 1.25) * 9.0) * knot;
+                float push = Shift(x, p, float3(0.0, sign(x.y) * 0.62, 0.0));
+                col += left * lerp(float3(0.75, 0.85, 1.0), float3(0.30, 0.32, 1.0), saturate(up * 0.06)) * core * _Jet * far * 1.0 / (0.6 + 0.16 * up) * min(push * push, 5.0) * smoothstep(1.1, 4.0, up) * smoothstep(36.0, 16.0, up);
+            }
+        }
+
+        // the fabric of space, as the textbooks draw it
+        if (_Fabric > 0.0)
+        {
+            float now = x.y - Sheet(x.xz);
+            if (now * side < 0.0)
+            {
+                float3 at = lerp(old, x, side / (side - now));
+                float reach = length(at.xz), e = 0.0011 * distance(at, _Eye) + 0.012;
+                float2 l = abs(frac(at.xz / 1.5 + 0.5) - 0.5) * 1.5;
+                float lines = exp(-min(l.x, l.y) * min(l.x, l.y) / (e * e)) + 0.10 * exp(-min(l.x, l.y) * 7.0);
+                float crest = Ripple(at.xz);
+                float3 c = lerp(float3(0.08, 0.30, 0.95), float3(0.55, 0.95, 1.0), saturate(crest * 0.9 + 0.35)) * (0.55 + 2.2 * saturate(crest));
+                col += left * c * lines * _Fabric * smoothstep(40.0, 14.0, reach) * smoothstep(0.9, 2.2, reach);
+            }
+            side = now;
+        }
+
+        a = x - _HoleA.xyz; b = x - _HoleB.xyz; ra = length(a); rb = length(b);
+        float swell = dot(p, p);
+        // inside this and still sinking there is no way back out
+        if ((ra < 1.32 * _HoleA.w && dot(a, dx2) < 0.0) || (rb < 1.32 * _HoleB.w && dot(b, dx2) < 0.0) || swell > 400.0 || ra < 0.03) { lost = true; break; }
+        if (left < 0.02) break;
+        if (r > 48.0 && dot(x, dx2) > 0.0) break;
+    }
+
+    if (left > 0.01)
+    {
+        if (lost)
+        {
+            // light from inside, boiling out of the white hole
+            float3 n = normalize(x), q = n * 0.9;
+            float boil = NoiseAt(q + (NoiseAt(q * 0.7 - _T * 0.03).xyz - 0.5) * 0.35 + float3(0.0, _T * 0.02, 0.0)).x * 0.7 + NoiseAt(n * 2.6 - _T * 0.05).y * 0.3;
+            col += left * _Glow * lerp(float3(0.10, 0.35, 1.0), float3(1.0, 0.95, 0.85), saturate(boil * 1.5 - 0.35)) * (0.15 + 9.0 * pow(saturate(boil), 4.0));
+        }
+        else
+        {
+            float3 d = -normalize(p);
+            if (_Wave.x > 0.0)                              // passing waves stretch the sky one way, then the other
+            {
+                float3 q = normalize(x);
+                float h = Ripple(q.xz / max(1.0 - abs(q.y) * 0.8, 0.2) * 16.0);
+                d = normalize(d + float3(d.x, 0.0, -d.z) * h * 0.16);
+            }
+            float dim = 1.0 / max(length(p), 0.05);                          // blue or red shift of the whole sky
+            col += left * SkyAt(d) * clamp(dim * dim, 0.0, 3.0);
+        }
+    }
+    col = lerp(col, float3(1.0, 0.97, 0.92) * 9.0, _Flash);
+    col = min(max(col, 0.0), 30.0);
+    float3 was1 = _Image[id].rgb;
+    _Image[id] = float4(lerp(was1, col, 0.8), 1.0);
+}

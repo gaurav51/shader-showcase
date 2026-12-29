@@ -27,7 +27,7 @@ Material:
     m_Floats:
     - _DaySeconds: 10
     - _Fade: 1
-    - _RealmAge: 0
+    - _RealmAge: 55
     - _Size: 0.55
     m_Colors: []
   m_BuildTextureStacks: []

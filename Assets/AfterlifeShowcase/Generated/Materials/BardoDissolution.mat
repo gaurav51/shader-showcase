@@ -26,7 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Fade: 1
-    - _RealmAge: 0
+    - _RealmAge: 3.6
     - _StageSeconds: 6
     m_Colors: []
   m_BuildTextureStacks: []

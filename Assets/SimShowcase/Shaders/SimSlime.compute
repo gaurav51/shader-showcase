@@ -1,0 +1,100 @@
+// Physarum, the slime mould that solves mazes. A million agents in three tribes each smell the
+// trail in front of them (left, ahead, right), turn toward their own scent and away from the
+// others', step forward and leave more scent. The trail spreads and fades. Nobody plans the
+// networks that appear. Deposits are counted with atomics, so crowded pixels lose nothing.
+#pragma kernel Init
+#pragma kernel Move
+#pragma kernel Diffuse
+
+#include "SimCommon.hlsl"
+
+RWStructuredBuffer<float4> _Agents;      // xy = position in pixels, z = heading
+RWStructuredBuffer<uint> _Counts;        // three per pixel, one per tribe
+Texture2D<float4> _Trail;
+RWTexture2D<float4> _TrailOut;
+
+int2 _Size;
+uint _Count;
+float _Speed;                            // pixels per second
+float _SenseAngle;
+float _SenseDistance;
+float _Turn;                             // radians per second
+
+[numthreads(256, 1, 1)]
+void Init(uint id : SV_DispatchThreadID)
+{
+    float4 h = Hash4(id);
+    float a = h.x * TAU;
+    // three rings, one per tribe, all facing inward
+    float2 c = _Size * 0.5 + (id % 3 == 0 ? float2(-0.27, 0.0) : id % 3 == 1 ? float2(0.27, 0.0) : float2(0.0, 0.0)) * _Size.x;
+    float r = _Size.y * (0.16 + 0.22 * sqrt(h.y));
+    _Agents[id] = float4(c + float2(cos(a), sin(a)) * r, a + TAU * 0.5 + (h.z - 0.5) * 1.5, 0.0);
+}
+
+float Smell(float2 p, float angle, float3 mask)
+{
+    int2 q = int2(p + float2(cos(angle), sin(angle)) * _SenseDistance);
+    q = uint2(q + _Size) % uint2(_Size);
+    return dot(_Trail[q].rgb, mask);
+}
+
+[numthreads(256, 1, 1)]
+void Move(uint id : SV_DispatchThreadID)
+{
+    float4 s = _Agents[id];
+    uint tribe = id % 3;
+    float3 mask = tribe == 0 ? float3(1.0, -0.6, -0.6) : tribe == 1 ? float3(-0.6, 1.0, -0.6) : float3(-0.6, -0.6, 1.0);
+    float rnd = Hash4(id + uint(_T * 997.0) * 7919u).x;
+
+    float ahead = Smell(s.xy, s.z, mask);
+    float left = Smell(s.xy, s.z + _SenseAngle, mask);
+    float right = Smell(s.xy, s.z - _SenseAngle, mask);
+    float turn = _Turn * _Dt;
+    if (ahead < left && ahead < right) s.z += (rnd - 0.5) * 2.0 * turn;
+    else if (left > right) s.z += rnd * turn;
+    else if (right > left) s.z -= rnd * turn;
+
+    float2 d = s.xy - _Pointer.xy * _Size;
+    float r = length(d) + 1e-3;
+    float near = exp(-r * r / (_Size.y * _Size.y * 0.05));
+    float speed = _Speed;
+    if (_Hold > 0.5)
+    {
+        // hunt the pointer, circling as they close in
+        float2 want = -d / r + float2(-d.y, d.x) / r * 0.7;
+        float diff = atan2(want.y, want.x) - s.z;
+        diff = atan2(sin(diff), cos(diff));
+        s.z += diff * saturate(near * 9.0 * _Dt);
+        speed *= 1.0 + near;
+    }
+    if (_Burst > 0.5)
+    {
+        s.xy += d / r * near * _Size.y * 0.22 * (0.4 + rnd);
+        s.z = lerp(s.z, atan2(d.y, d.x), step(0.1, near));
+    }
+
+    s.xy += float2(cos(s.z), sin(s.z)) * speed * _Dt;
+    s.xy = s.xy - _Size * floor(s.xy / _Size);
+    _Agents[id] = s;
+
+    int2 q = min(int2(s.xy), _Size - 1);
+    InterlockedAdd(_Counts[(q.y * _Size.x + q.x) * 3 + tribe], 1u);
+}
+
+[numthreads(8, 8, 1)]
+void Diffuse(uint2 id : SV_DispatchThreadID)
+{
+    int2 p = id;
+    float3 sum = 0;
+    for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++)
+            sum += _Trail[uint2(p + int2(x, y) + _Size) % uint2(_Size)].rgb;
+    float3 c = lerp(_Trail[p].rgb, sum / 9.0, saturate(_Dt * 14.0));
+
+    uint i = (id.y * _Size.x + id.x) * 3;
+    c = c * exp(-_Dt * 2.1) + float3(_Counts[i], _Counts[i + 1], _Counts[i + 2]) * _Dt * 6.0;
+    _Counts[i] = 0;
+    _Counts[i + 1] = 0;
+    _Counts[i + 2] = 0;
+    _TrailOut[id] = float4(min(c, 30.0), 1.0);
+}

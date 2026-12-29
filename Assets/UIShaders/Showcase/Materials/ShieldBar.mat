@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ShieldBar
+  m_Shader: {fileID: 4800000, guid: 1785c0588ca8d4d948775d24b2e77602, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Bevel: 0.6
+    - _ColorMask: 15
+    - _Fill: 1
+    - _Flip: 0
+    - _Gap: 4
+    - _LowPulse: 0.6
+    - _LowThreshold: 0
+    - _Outline: 1.5
+    - _Segments: 4
+    - _Sheen: 0.3
+    - _Skew: 10
+    - _Stencil: 0
+    - _StencilComp: 8
+    - _StencilOp: 0
+    - _StencilReadMask: 255
+    - _StencilWriteMask: 255
+    - _Trail: 1
+    - _UseUIAlphaClip: 0
+    m_Colors:
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _FillColor: {r: 0.45, g: 0.8, b: 1, a: 1}
+    - _FillShade: {r: 0.08, g: 0.3, b: 0.75, a: 1}
+    - _HealColor: {r: 0.5, g: 1.1, b: 1.6, a: 1}
+    - _LowColor: {r: 1, g: 0.19999996, b: 0.15999997, a: 1}
+    - _OutlineColor: {r: 0, g: 0, b: 0, a: 0.7}
+    - _TrackColor: {r: 0.04, g: 0.05, b: 0.08, a: 0.85}
+    - _TrailColor: {r: 1.4, g: 1.4, b: 1.6, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

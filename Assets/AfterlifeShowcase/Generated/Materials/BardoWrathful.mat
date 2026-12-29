@@ -27,7 +27,7 @@ Material:
     m_Floats:
     - _Fade: 1
     - _Loop: 30
-    - _RealmAge: 0
+    - _RealmAge: 18
     - _Ring: 0.33
     - _Thunder: 4.3
     m_Colors: []

@@ -1,0 +1,118 @@
+// A real incompressible fluid (Stam's stable fluids): ink and momentum are carried along the flow,
+// vorticity confinement puts back the small eddies the grid smears away, then a pressure solve
+// removes any divergence so the fluid swirls instead of compressing. Velocity lives on a coarse
+// grid in texels per second; the ink is carried at full HD.
+#pragma kernel Advect
+#pragma kernel Force
+#pragma kernel Divergence
+#pragma kernel Jacobi
+#pragma kernel Project
+#pragma kernel Ink
+
+#include "SimCommon.hlsl"
+
+#define SPLATS 7
+
+Texture2D<float2> _Vel;
+Texture2D<float> _Pressure;
+Texture2D<float> _Div;
+Texture2D<float4> _Dye;
+RWTexture2D<float2> _VelOut;
+RWTexture2D<float> _ScalarOut;
+RWTexture2D<float4> _DyeOut;
+SamplerState sampler_LinearClamp;
+
+float2 _Size;                    // of the velocity grid
+float2 _DyeSize;
+float _Aspect;
+float _Vorticity;
+float4 _Splats[SPLATS];          // xy = place in 0..1, zw = velocity to add
+float4 _SplatInk[SPLATS];        // rgb = ink, a = radius
+
+float2 V(int2 p) { return _Vel[clamp(p, 0, int2(_Size) - 1)]; }
+
+float CurlAt(int2 p)
+{
+    return 0.5 * ((V(p + int2(1, 0)).y - V(p - int2(1, 0)).y) - (V(p + int2(0, 1)).x - V(p - int2(0, 1)).x));
+}
+
+float SplatShape(float2 uv, int k)
+{
+    float2 d = (uv - _Splats[k].xy) * float2(_Aspect, 1.0);
+    return exp(-dot(d, d) / (_SplatInk[k].a * _SplatInk[k].a));
+}
+
+// outward push from the pointer when the button is let go, and a pull with spin while it is held
+float2 PointerForce(float2 uv)
+{
+    float2 d = (uv - _Pointer.xy) * float2(_Aspect, 1.0);
+    float r2 = dot(d, d);
+    float2 dir = d / sqrt(r2 + 1e-5);
+    float2 hold = (float2(-dir.y, dir.x) * 900.0 - dir * 500.0) * exp(-r2 * 30.0) * _Dt * _Hold;
+    return hold + dir * 420.0 * exp(-r2 * 22.0) * _Burst;
+}
+
+[numthreads(8, 8, 1)]
+void Advect(uint2 id : SV_DispatchThreadID)
+{
+    float2 uv = (id + 0.5) / _Size;
+    float2 from = uv - _Vel[id] * _Dt / _Size;
+    _VelOut[id] = _Vel.SampleLevel(sampler_LinearClamp, from, 0) * exp(-_Dt * 0.22);
+}
+
+[numthreads(8, 8, 1)]
+void Force(uint2 id : SV_DispatchThreadID)
+{
+    int2 p = id;
+    float2 uv = (id + 0.5) / _Size;
+    float2 v = _Vel[p];
+
+    float c = CurlAt(p);
+    float2 g = 0.5 * float2(abs(CurlAt(p + int2(1, 0))) - abs(CurlAt(p - int2(1, 0))),
+                            abs(CurlAt(p + int2(0, 1))) - abs(CurlAt(p - int2(0, 1))));
+    g /= length(g) + 1e-4;
+    v += _Vorticity * c * float2(g.y, -g.x) * _Dt;
+
+    for (int k = 0; k < SPLATS; k++) v += _Splats[k].zw * SplatShape(uv, k);
+    v += PointerForce(uv);
+
+    // nothing flows through the walls
+    if (p.x == 0 || p.x == int(_Size.x) - 1) v.x = 0;
+    if (p.y == 0 || p.y == int(_Size.y) - 1) v.y = 0;
+    _VelOut[id] = clamp(v, -900.0, 900.0);
+}
+
+[numthreads(8, 8, 1)]
+void Divergence(uint2 id : SV_DispatchThreadID)
+{
+    int2 p = id;
+    _ScalarOut[id] = 0.5 * (V(p + int2(1, 0)).x - V(p - int2(1, 0)).x + V(p + int2(0, 1)).y - V(p - int2(0, 1)).y);
+}
+
+float P(int2 p) { return _Pressure[clamp(p, 0, int2(_Size) - 1)]; }
+
+[numthreads(8, 8, 1)]
+void Jacobi(uint2 id : SV_DispatchThreadID)
+{
+    int2 p = id;
+    _ScalarOut[id] = 0.25 * (P(p + int2(1, 0)) + P(p - int2(1, 0)) + P(p + int2(0, 1)) + P(p - int2(0, 1)) - _Div[p]);
+}
+
+[numthreads(8, 8, 1)]
+void Project(uint2 id : SV_DispatchThreadID)
+{
+    int2 p = id;
+    _VelOut[id] = _Vel[p] - 0.5 * float2(P(p + int2(1, 0)) - P(p - int2(1, 0)), P(p + int2(0, 1)) - P(p - int2(0, 1)));
+}
+
+[numthreads(8, 8, 1)]
+void Ink(uint2 id : SV_DispatchThreadID)
+{
+    float2 uv = (id + 0.5) / _DyeSize;
+    float2 vel = _Vel.SampleLevel(sampler_LinearClamp, uv, 0);
+    float4 c = _Dye.SampleLevel(sampler_LinearClamp, uv - vel * _Dt / _Size, 0);
+    c *= exp(-_Dt * 0.50);
+    for (int k = 0; k < SPLATS; k++) c.rgb += _SplatInk[k].rgb * SplatShape(uv, k) * _Dt;
+    c.a = length(vel);
+    _DyeOut[id] = min(c, 60000.0);
+}

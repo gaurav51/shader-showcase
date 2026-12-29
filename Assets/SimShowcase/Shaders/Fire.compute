@@ -1,0 +1,267 @@
+// Hot gas in a room, solved in 3D. Every step the gas carries its own velocity, heat, fuel and smoke
+// along (with a correction that undoes most of the blur), fuel burns and expands, heat rises, and a
+// pressure field is found that keeps the flow from piling up anywhere. Flames, rolling smoke and
+// mushroom clouds are what that looks like; none of them are drawn as such.
+#pragma kernel Carry
+#pragma kernel Burn
+#pragma kernel Curl
+#pragma kernel Push
+#pragma kernel Pile
+#pragma kernel Relax
+#pragma kernel Settle
+#pragma kernel Lamp
+#pragma kernel Spread
+#pragma kernel Embers
+
+SamplerState sampler_LinearClamp;
+#include "SimCommon.hlsl"
+#include "FireCommon.hlsl"
+
+static const int3 SIZE = int3(144, 192, 144);
+
+Texture3D<float4> _Vel;          // cells per second
+Texture3D<float4> _First;        // gas carried once, before the correction
+Texture3D<float4> _Spin;         // curl, and its strength
+Texture3D<float4> _Excess;
+RWTexture3D<float4> _VelOut, _GasOut, _SpinOut, _ShadeOut, _GlowOut;
+RWTexture3D<float> _Pressure, _ExcessOut;
+Texture3D<float> _Divergence, _PressureIn;
+
+float4 _From[4], _Aim[4], _Feed[4];  // sources: place and size; velocity and hue; heat, fuel, smoke per second, grip
+float4 _RayO, _RayD, _Wave;          // the pointer's ray, and the wind it makes
+float4 _Whirl;                       // strength of the fire whirl
+float3 _BallV;
+int _Odd;
+
+float4 Look(Texture3D<float4> t, float3 p) { return t.SampleLevel(sampler_LinearClamp, p / ROOM, 0); }
+
+[numthreads(8, 8, 4)]
+void Carry(uint3 id : SV_DispatchThreadID)
+{
+    float3 p = id + 0.5;
+    float3 mid = p - 0.5 * _Dt * _Vel[id].xyz;
+    float3 back = p - _Dt * Look(_Vel, mid).xyz;
+    _VelOut[id] = Look(_Vel, back);
+    _GasOut[id] = Look(_Gas, back);
+}
+
+[numthreads(8, 8, 4)]
+void Burn(uint3 id : SV_DispatchThreadID)
+{
+    // MacCormack: carry the result back again, see how much was lost, and put half of that back
+    float3 p = id + 0.5;
+    float3 v = _Vel[id].xyz;
+    float4 g = _First[id] + 0.5 * (_Gas[id] - Look(_First, p + _Dt * v));
+    float3 q = clamp(p - _Dt * v - 0.5, 0.0, ROOM - 1.001);
+    int3 c = int3(q);
+    float4 lo = 1e9, hi = -1e9;
+    [unroll] for (int k = 0; k < 8; k++)
+    {
+        float4 n = _Gas[min(c + int3(k & 1, k >> 1 & 1, k >> 2), SIZE - 1)];
+        lo = min(lo, n);
+        hi = max(hi, n);
+    }
+    g = clamp(g, lo, hi);
+
+    float4 h = Hash4(id.x + SIZE.x * (id.y + SIZE.y * id.z) + uint(_T * 60.0) * 7919u);
+    [unroll] for (int s = 0; s < 4; s++)
+    {
+        float3 d = p - _From[s].xyz;
+        // ragged, never a clean ball: that is where the curls start
+        float3 q3 = p * 0.24 + float3(_T * 2.3, -_T * 3.1, s * 5.0);
+        float rag = sin(q3.x + 1.7 * sin(q3.y)) + sin(q3.y * 1.3 + 1.7 * sin(q3.z)) + sin(q3.z * 1.1 + 1.7 * sin(q3.x));
+        float w = exp(-dot(d, d) / (_From[s].w * _From[s].w)) * _Dt * (0.6 + 0.8 * h.x) * saturate(0.35 + 0.75 * rag) * 1.9;
+        g.xyz += _Feed[s].xyz * w;
+        g.w += _Feed[s].z * w * _Aim[s].w;
+    }
+
+    float burnt = g.x > 0.18 ? g.y * (1.0 - exp(-_Dt * 5.0)) : 0.0;
+    g.y -= burnt;
+    g.x += burnt * 1.25;
+    g.z += burnt * 0.55;
+    g.w += burnt * 0.55 * 0.06;
+    g.x = max(0.0, g.x - _Dt * (0.50 * g.x + 0.62 * g.x * g.x * g.x));
+    g.zw *= exp(-_Dt * 0.32);
+    g.y *= exp(-_Dt * 0.35);
+    float3 rim = min(p, ROOM - p);
+    float edge = saturate(min(rim.x, rim.z) / 14.0) * saturate((ROOM.y - p.y) / 22.0);
+    g *= lerp(exp(-_Dt * 9.0), 1.0, edge);
+    if (length(p - _Ball.xyz) < _Ball.w) g = 0.0;
+    _GasOut[id] = float4(min(g.x, 2.2), min(g.y, 4.0), min(g.z, 6.0), min(g.w, 6.0));
+    _ExcessOut[id] = burnt / max(_Dt, 1e-4) * 0.42;                     // burning gas needs more room
+}
+
+[numthreads(8, 8, 4)]
+void Curl(uint3 id : SV_DispatchThreadID)
+{
+    int3 c = id, hi = SIZE - 1;
+    float3 l = _Vel[max(c - int3(1, 0, 0), 0)].xyz, r = _Vel[min(c + int3(1, 0, 0), hi)].xyz;
+    float3 d = _Vel[max(c - int3(0, 1, 0), 0)].xyz, u = _Vel[min(c + int3(0, 1, 0), hi)].xyz;
+    float3 b = _Vel[max(c - int3(0, 0, 1), 0)].xyz, f = _Vel[min(c + int3(0, 0, 1), hi)].xyz;
+    float3 w = 0.5 * float3((u.z - d.z) - (f.y - b.y), (f.x - b.x) - (r.z - l.z), (r.y - l.y) - (u.x - d.x));
+    _SpinOut[id] = float4(w, length(w));
+}
+
+float3 Solid(float3 p, float3 v)
+{
+    float3 q = p - _Ball.xyz;
+    float d = length(q) - _Ball.w;
+    float3 n = q / max(length(q), 1e-3);
+    float into = min(dot(v - _BallV, n), 0.0);
+    v -= n * into * saturate(1.5 - d);
+    if (d < -1.0) v = _BallV;
+    if (p.y < 1.0) v.y = max(v.y, 0.0);
+    return v;
+}
+
+[numthreads(8, 8, 4)]
+void Push(uint3 id : SV_DispatchThreadID)
+{
+    int3 c = id, hi = SIZE - 1;
+    float3 p = id + 0.5;
+    float3 v = _Vel[id].xyz;
+    float4 g = _Gas[id];
+    v.y += _Dt * (125.0 * g.x - 5.0 * g.z);
+
+    // fire is rough: hot gas is shoved about by swirls a few cells wide
+    float3 q3 = p * 0.33 + float3(0.0, -_T * 9.0, 0.0), q4 = p.zxy * 0.61 + float3(_T * 5.0, 0.0, -_T * 13.0);
+    v += _Dt * lerp(115.0, 330.0, _Whirl.x) * saturate(g.x + g.y * 0.5) * (float3(sin(q3.y) + cos(q3.z), sin(q3.z) + cos(q3.x), sin(q3.x) + cos(q3.y)) + float3(sin(q4.y) + cos(q4.z), sin(q4.z) + cos(q4.x), sin(q4.x) + cos(q4.y)));
+
+    // give the small eddies back what the grid takes from them
+    float3 grad = float3(_Spin[min(c + int3(1, 0, 0), hi)].w - _Spin[max(c - int3(1, 0, 0), 0)].w,
+                         _Spin[min(c + int3(0, 1, 0), hi)].w - _Spin[max(c - int3(0, 1, 0), 0)].w,
+                         _Spin[min(c + int3(0, 0, 1), hi)].w - _Spin[max(c - int3(0, 0, 1), 0)].w);
+    v += _Dt * 13.0 * cross(grad / (length(grad) + 1e-3), _Spin[id].xyz) * saturate(g.x * 2.0 + g.z);
+
+    [unroll] for (int s = 0; s < 4; s++)
+    {
+        float3 d = p - _From[s].xyz;
+        v = lerp(v, _Aim[s].xyz, saturate(_Feed[s].w * _Dt * exp(-dot(d, d) / (_From[s].w * _From[s].w))));
+    }
+
+    // the whirl: round the axis, in along the floor, up the middle
+    float2 q = p.xz - ROOM.xz * 0.5 - 7.0 * float2(sin(_T * 0.9 + p.y * 0.025), cos(_T * 0.7 + p.y * 0.021));
+    float r = length(q);
+    float2 out2 = q / (r + 0.5);
+    // faster aloft: the low pressure up there is what draws the fire up instead of down
+    float around = 190.0 * r / (r * r / 13.0 + 13.0) * lerp(0.35, 1.25, saturate(p.y / 130.0));
+    float3 want = float3(-out2.y * around, 0.0, out2.x * around);
+    want.xz -= out2 * 40.0 * exp(-p.y / 14.0) * saturate(r / 12.0);
+    float grip = _Whirl.x * saturate(1.3 - r / 58.0) * 4.0;
+    v.xz = lerp(v.xz, want.xz, saturate(grip * _Dt));
+    v.y = lerp(v.y, 125.0, saturate(_Whirl.x * _Dt * 5.0 * exp(-r * r / 170.0)));
+
+    float along = max(dot(p - _RayO.xyz, _RayD.xyz), 0.0);
+    float3 off = p - _RayO.xyz - _RayD.xyz * along;
+    v = lerp(v, _Wave.xyz, saturate(_Wave.w * _Dt * exp(-dot(off, off) / 130.0)));
+
+    float speed = length(v);
+    v *= min(1.0, 420.0 / max(speed, 1.0)) * exp(-_Dt * 0.12);
+    _VelOut[id] = float4(Solid(p, v), 0.0);
+}
+
+[numthreads(8, 8, 4)]
+void Pile(uint3 id : SV_DispatchThreadID)
+{
+    int3 c = id, hi = SIZE - 1;
+    float d = _Vel[min(c + int3(1, 0, 0), hi)].x - _Vel[max(c - int3(1, 0, 0), 0)].x
+            + _Vel[min(c + int3(0, 1, 0), hi)].y - (c.y > 0 ? _Vel[c - int3(0, 1, 0)].y : -_Vel[c].y)
+            + _Vel[min(c + int3(0, 0, 1), hi)].z - _Vel[max(c - int3(0, 0, 1), 0)].z;
+    _ExcessOut[id] = 0.5 * d - _Excess[id].x;
+}
+
+// half the cells at a time, like the black squares of a chessboard, so each sees fresh neighbours
+[numthreads(4, 8, 8)]
+void Relax(uint3 id : SV_DispatchThreadID)
+{
+    int3 c = int3(id.x * 2 + ((id.y + id.z + _Odd) & 1), id.y, id.z);
+    if (c.x >= SIZE.x) return;
+    float old = _Pressure[c];
+    float sum = (c.x > 0 ? _Pressure[c - int3(1, 0, 0)] : 0.0) + (c.x < SIZE.x - 1 ? _Pressure[c + int3(1, 0, 0)] : 0.0)
+              + (c.y > 0 ? _Pressure[c - int3(0, 1, 0)] : old) + (c.y < SIZE.y - 1 ? _Pressure[c + int3(0, 1, 0)] : 0.0)
+              + (c.z > 0 ? _Pressure[c - int3(0, 0, 1)] : 0.0) + (c.z < SIZE.z - 1 ? _Pressure[c + int3(0, 0, 1)] : 0.0);
+    _Pressure[c] = lerp(old, (sum - _Divergence[c]) / 6.0, 1.72);
+}
+
+[numthreads(8, 8, 4)]
+void Settle(uint3 id : SV_DispatchThreadID)
+{
+    int3 c = id;
+    float here = _PressureIn[c];
+    float3 a = float3(c.x > 0 ? _PressureIn[c - int3(1, 0, 0)] : 0.0, c.y > 0 ? _PressureIn[c - int3(0, 1, 0)] : here, c.z > 0 ? _PressureIn[c - int3(0, 0, 1)] : 0.0);
+    float3 b = float3(c.x < SIZE.x - 1 ? _PressureIn[c + int3(1, 0, 0)] : 0.0, c.y < SIZE.y - 1 ? _PressureIn[c + int3(0, 1, 0)] : 0.0, c.z < SIZE.z - 1 ? _PressureIn[c + int3(0, 0, 1)] : 0.0);
+    // this grid cannot feel ripples one cell long, so they would stay as comb lines: rub them out
+    int3 hi = SIZE - 1;
+    float3 v = _Vel[id].xyz, around = _Vel[max(c - int3(1, 0, 0), 0)].xyz + _Vel[min(c + int3(1, 0, 0), hi)].xyz
+        + _Vel[max(c - int3(0, 1, 0), 0)].xyz + _Vel[min(c + int3(0, 1, 0), hi)].xyz
+        + _Vel[max(c - int3(0, 0, 1), 0)].xyz + _Vel[min(c + int3(0, 0, 1), hi)].xyz;
+    v = lerp(v, around / 6.0, 0.06);
+    _VelOut[id] = float4(Solid(id + 0.5, v - 0.5 * (b - a)), 0.0);
+}
+
+// ---------------------------------------------------------------- light
+
+[numthreads(4, 4, 4)]
+void Lamp(uint3 id : SV_DispatchThreadID)
+{
+    float3 p = (id + 0.5) * 2.0;
+    float thick = 0.0;
+    float t = 2.0, dt = 3.0;
+    for (int k = 0; k < 20; k++)
+    {
+        float3 q = p + _Key * t;
+        if (any(q < 0.0) || any(q > ROOM)) break;
+        thick += Gas(q).z * dt;
+        t += dt;
+        dt *= 1.07;
+    }
+    float hit = HitBall(p, _Key);
+    _ShadeOut[id] = float4(exp(-thick * 0.10) * (hit > 0.0 ? 0.0 : 1.0), 0, 0, 1);
+}
+
+// firelight wanders outward one coarse cell a frame, fading as it goes
+[numthreads(4, 4, 4)]
+void Spread(uint3 id : SV_DispatchThreadID)
+{
+    const int3 size = SIZE / 4;
+    int3 c = id;
+    float3 sum = 0.0, light = 0.0;
+    static const int3 D[6] = { int3(1, 0, 0), int3(-1, 0, 0), int3(0, 1, 0), int3(0, -1, 0), int3(0, 0, 1), int3(0, 0, -1) };
+    for (int k = 0; k < 6; k++)
+    {
+        int3 n = c + D[k];
+        if (n.y < 0) n.y = 0;                                          // the floor gives light back
+        if (all(n >= 0) && all(n < size)) sum += _Glow[n].rgb;
+    }
+    for (int j = 0; j < 8; j++) light += Fire(Gas((id + 0.25 + 0.5 * float3(j & 1, j >> 1 & 1, j >> 2)) * 4.0).x) / 8.0;
+    float smoke = Gas((id + 0.5) * 4.0).z;
+    _GlowOut[id] = float4(sum / 6.0 * 0.985 * exp(-smoke * 0.12) + light * 0.20, 1.0);
+}
+
+// ---------------------------------------------------------------- embers
+
+RWStructuredBuffer<float4> _Sparks;      // place, life left
+
+[numthreads(64, 1, 1)]
+void Embers(uint id : SV_DispatchThreadID)
+{
+    float4 s = _Sparks[id];
+    float4 h = Hash4(id + uint(_T * 240.0) * 6151u);
+    if (s.w <= 0.0)
+    {
+        // a random place becomes an ember if it is burning there
+        float3 p = float3(h.x, h.y * h.y * 0.8, h.z) * ROOM;
+        s = float4(p, Gas(p).x > 0.7 && frac(h.w * 37.0) < 0.05 ? 0.5 + 1.8 * h.w : 0.0);
+    }
+    else
+    {
+        float3 v = Look(_Vel, s.xyz).xyz;
+        s.xyz += _Dt * (v * 0.9 + (h.xyz - 0.5) * 34.0 - float3(0, 5, 0));
+        s.w -= _Dt;
+        float3 q = s.xyz - _Ball.xyz;
+        if (length(q) < _Ball.w) s.xyz = _Ball.xyz + normalize(q) * _Ball.w;
+        if (s.y < 0.3) { s.y = 0.3; s.w -= _Dt; }
+        if (any(s.xyz < 0.0) || any(s.xyz > ROOM)) s.w = 0.0;
+    }
+    _Sparks[id] = s;
+}

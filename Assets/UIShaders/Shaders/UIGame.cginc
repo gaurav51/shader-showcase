@@ -190,4 +190,109 @@ float UIAngle01(float2 uv)
     return frac(u);
 }
 
+// Output for effects that add light (rays, rings, auras). `color.rgb` is already multiplied
+// by coverage, and alpha may sit below brightness: alpha 0 is purely additive.
+half4 UIFinishPremul(v2f i, half4 color)
+{
+    #ifdef UNITY_UI_CLIP_RECT
+    half2 m = saturate((_ClipRect.zw - _ClipRect.xy - abs(i.mask.xy)) * i.mask.zw);
+    color *= m.x * m.y;
+    #endif
+
+    #ifdef UNITY_UI_ALPHACLIP
+    clip(max(color.a, max(color.r, max(color.g, color.b))) - 0.001);
+    #endif
+
+    return color;
+}
+
+// Premultiplied "over".
+half4 UIOver(half4 top, half4 under)
+{
+    return top + under * (1.0h - top.a);
+}
+
+float2 UIHash22(float2 p)
+{
+    float3 p3 = frac(float3(p.xyx) * float3(0.1031, 0.1030, 0.0973));
+    p3 += dot(p3, p3.yzx + 33.33);
+    return frac((p3.xx + p3.yz) * p3.zy);
+}
+
+// Counter-clockwise rotation by degrees.
+float2 UIRotate(float2 p, float deg)
+{
+    float s, c;
+    sincos(radians(deg), s, c);
+    return float2(c * p.x - s * p.y, s * p.x + c * p.y);
+}
+
+half UILuma(half3 c)
+{
+    return dot(c, half3(0.2126h, 0.7152h, 0.0722h));
+}
+
+// Hue rotation about the grey axis, so brightness stays roughly put.
+half3 UIHueShift(half3 c, float deg)
+{
+    float s, co;
+    sincos(radians(deg), s, co);
+    const float3 k = float3(0.57735, 0.57735, 0.57735);
+    float3 f = (float3)c;
+    return (half3)(f * co + cross(k, f) * s + k * dot(k, f) * (1.0 - co));
+}
+
+// Offset from the rect centre in screen pixels, plus the rect's half size in pixels.
+// Shapes built on it stay round on a non-square Image.
+float2 UICenterPx(float2 uv, out float2 halfSize)
+{
+    float2 px = UIPx(uv);
+    halfSize = 0.5 / px;
+    return (uv - 0.5) / px;
+}
+
+// One-pixel anti-aliased coverage of a distance in pixels, negative inside.
+half UICover(float d)
+{
+    return (half)saturate(0.5 - d);
+}
+
+// Voronoi cells: x = distance to the nearest point, y = distance to the cell border, z = cell id.
+float3 UIVoronoi(float2 p)
+{
+    float2 n = floor(p);
+    float2 f = frac(p);
+    float md = 8.0;
+    float2 mr = 0;
+    float2 mg = 0;
+    [unroll]
+    for (int y = -1; y <= 1; y++)
+    {
+        [unroll]
+        for (int x = -1; x <= 1; x++)
+        {
+            float2 g = float2(x, y);
+            float2 r = g + UIHash22(n + g) - f;
+            float d = dot(r, r);
+            if (d < md) { md = d; mr = r; mg = g; }
+        }
+    }
+
+    float border = 8.0;
+    [unroll]
+    for (int y2 = -2; y2 <= 2; y2++)
+    {
+        [unroll]
+        for (int x2 = -2; x2 <= 2; x2++)
+        {
+            float2 g = mg + float2(x2, y2);
+            float2 r = g + UIHash22(n + g) - f;
+            float2 dr = r - mr;
+            if (dot(dr, dr) > 1e-5)
+                border = min(border, dot(0.5 * (mr + r), normalize(dr)));
+        }
+    }
+    return float3(sqrt(md), border, UIHash21(n + mg));
+}
+
 #endif

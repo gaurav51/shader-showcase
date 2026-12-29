@@ -1,0 +1,432 @@
+// The part of the civilization that happens everywhere at once: who owns which land, the life of
+// every house, the forest that gives way and comes back, and the traffic.
+#pragma kernel Noise
+#pragma kernel Ground
+#pragma kernel Realms
+#pragma kernel Lots
+#pragma kernel Woods
+#pragma kernel Traffic
+#pragma kernel Merge
+
+SamplerState sampler_LinearClamp;
+SamplerState sampler_LinearRepeat;
+#include "SimCommon.hlsl"
+#include "CivCommon.hlsl"
+
+StructuredBuffer<float4> _Field, _Points, _Slots;
+StructuredBuffer<Part> _OwnParts;
+StructuredBuffer<Sprite> _OwnSprites;
+RWStructuredBuffer<float4> _LotRW;               // age it was built in + 1 (0: empty), when, burning, how much of it stands
+AppendStructuredBuffer<Part> _PartOut;
+AppendStructuredBuffer<Sprite> _SpriteOut;
+AppendStructuredBuffer<Tree> _TreeOut;
+RWTexture2D<float4> _NoiseOut, _GroundOut, _NormalOut, _RealmRW;
+RWTexture2D<float> _OwnerRW;
+
+float4x4 _Clip;
+float3 _EyeO;
+float4 _Strike;                                  // where the meteor lands, how far it burns, 1 on that step
+int4 _Counts;                                    // traffic, parts and sprites from the CPU
+int _TownCount, _Frame, _Fresh;                  // _Fresh: 1 on the first step of a new history
+
+float2 Turn(float2 v, float a) { float s, c; sincos(a, s, c); return float2(c * v.x - s * v.y, s * v.x + c * v.y); }
+
+// in the picture, or near enough to throw a shadow into it
+bool Seen(float3 p, float r)
+{
+    float4 c = mul(_Clip, float4(p, 1.0));
+    float m = r * 2.6;
+    return c.w > -m && abs(c.x) < c.w + m && abs(c.y) < c.w + m;
+}
+
+void Box(float2 p, float y, float yaw, float3 size, float roof, float ridge, float kind, float seed, float burn)
+{
+    Part o;
+    o.a = float4(p.x, y, p.y, yaw);
+    o.b = float4(size, roof);
+    o.c = float4(kind, ridge, seed, burn);
+    _PartOut.Append(o);
+}
+
+void Glow(float3 p, float size, float3 light, float cover)
+{
+    Sprite o;
+    o.a = float4(p, size);
+    o.b = float4(light, cover);
+    _SpriteOut.Append(o);
+}
+
+// ---------------------------------------------------------------- made once
+
+float Value(float2 p, int wrap)
+{
+    int2 c = int2(floor(p));
+    float2 t = p - c;
+    t = t * t * (3.0 - 2.0 * t);
+    float sum = 0.0;
+    for (int k = 0; k < 4; k++)
+    {
+        int2 o = int2(k & 1, k >> 1);
+        uint2 q = uint2(c + o + wrap * 8) % uint(wrap);
+        float2 w = o == 1 ? t : 1.0 - t;
+        sum += Hash4(q.x + q.y * uint(wrap) + uint(wrap) * 7331u).x * w.x * w.y;
+    }
+    return sum;
+}
+
+[numthreads(8, 8, 1)]
+void Noise(uint2 id : SV_DispatchThreadID)
+{
+    float2 uv = (id + 0.5) / 512.0;
+    float a = 0.0, b = 0.0, amp = 0.5;
+    for (int k = 0, w = 6; k < 5; k++, w *= 2) { a += amp * Value(uv * w, w); b += amp * Value(uv.yx * (w + 1), w + 1); amp *= 0.5; }
+    float near = 1.0;
+    float2 q = uv * 48.0;
+    for (int j = 0; j < 9; j++)
+    {
+        int2 c = int2(floor(q)) + int2(uint(j) % 3u, uint(j) / 3u) - 1;
+        uint2 m = uint2(c + 48) % 48u;
+        near = min(near, length(c + 0.15 + 0.7 * Hash4(m.x + m.y * 48u + 991u).xy - q));
+    }
+    _NoiseOut[id] = float4(a / 0.97, b / 0.97, Value(uv * 128.0, 128) * 0.6 + Value(uv * 256.0, 256) * 0.4, near);
+}
+
+float4 Cubic(float2 p)                          // smooth in height and slope
+{
+    p -= 0.5;
+    float2 c = floor(p), f = p - c;
+    float2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, w3 = f * f * f / 6.0, w2 = 1.0 - w0 - w1 - w3;
+    float wx[4] = { w0.x, w1.x, w2.x, w3.x }, wy[4] = { w0.y, w1.y, w2.y, w3.y };
+    float4 sum = 0.0;
+    for (int y = 0; y < 4; y++)
+        for (int x = 0; x < 4; x++)
+        {
+            int2 q = clamp(int2(c) + int2(x, y) - 1, 0, 511);
+            float4 v = _Field[q.y * 512 + q.x];
+            v.y = min(v.y, 12.0);
+            sum += v * wx[x] * wy[y];
+        }
+    return sum;
+}
+
+float Crag(float2 p, float h)                   // roughness that only high ground has
+{
+    return (NoiseAt(p / 60.0).x - 0.5) * saturate((h - 9.0) / 14.0) * 3.6;
+}
+
+[numthreads(8, 8, 1)]
+void Ground(uint2 id : SV_DispatchThreadID)
+{
+    float2 p = (id + 0.5) * 0.5;
+    const float e = 0.5;
+    float4 g = Cubic(p);
+    float x0 = Cubic(p - float2(e, 0)).x, x1 = Cubic(p + float2(e, 0)).x, y0 = Cubic(p - float2(0, e)).x, y1 = Cubic(p + float2(0, e)).x;
+    float wide = 0.0;
+    for (int k = 0; k < 8; k++) wide += Cubic(p + 7.0 * float2(cos(k * 0.785), sin(k * 0.785))).x * 0.125;
+    x0 += Crag(p - float2(e, 0), x0); x1 += Crag(p + float2(e, 0), x1); y0 += Crag(p - float2(0, e), y0); y1 += Crag(p + float2(0, e), y1);
+    _NormalOut[id] = float4(normalize(float3(x0 - x1, 2.0 * e, y0 - y1)), saturate(0.5 + (g.x - wide) * 0.16));
+    g.x += Crag(p, g.x);
+    _GroundOut[id] = g;
+}
+
+// ---------------------------------------------------------------- the land
+
+[numthreads(8, 8, 1)]
+void Realms(uint2 id : SV_DispatchThreadID)
+{
+    float2 p = id + 0.5;
+    float4 g = GroundAt(p), old = _Fresh ? 0.0 : _RealmRW[id];
+    float wob = (NoiseAt(p / 170.0).x - 0.5), town = 0.0, farm = 0.0, light = 0.0, best = 1e9;
+    int own = -1;
+    for (int k = 0; k < _TownCount; k++)
+    {
+        Town t = _Towns[k];
+        if (t.a.z < 0.1) continue;
+        float d = length(p - t.a.xy), r = t.a.z;
+        if (d > r * 2.2 + 26.0) continue;
+        float u = d / r;
+        if (u < best) { best = u; own = k; }
+        town = max(town, smoothstep(1.06, 0.84, u + (NoiseAt(p / 60.0).y - 0.5) * 0.9));
+        light += t.b.y * exp(-u * u * 2.6);
+        float tilled = smoothstep(0.5, 1.4, t.b.x) * smoothstep(5.9, 5.1, t.b.x);      // later, food grows indoors and the forest returns
+        farm = max(farm, tilled * smoothstep(1.0, 0.75, (d + wob * 16.0) / (r * 1.25 + 9.0)));
+    }
+    float dry = step(0.25, g.x) * smoothstep(0.0, 0.5, g.y);
+    town *= dry * smoothstep(0.80, 0.90, _Normal.SampleLevel(sampler_LinearClamp, p / MAP, 0).y);
+    farm *= dry * smoothstep(0.24, 0.42, g.z);
+    float4 now = float4(town, farm, min(light, 2.0), 0.0);
+    float4 o = lerp(old, now, 1.0 - exp(-_Dt * float4(now.x > old.x ? 2.5 : 0.25, now.y > old.y ? 0.9 : 0.35, 1.6, 0.0)));
+    float hit = length(p - _Strike.xy) + wob * 5.0;
+    o.w = max(old.w * exp(-_Dt * 0.12), _Strike.w * smoothstep(_Strike.z, _Strike.z * 0.45, hit));
+    _RealmRW[id] = o;
+    _OwnerRW[id] = own;
+}
+
+// ---------------------------------------------------------------- houses
+
+float Spring(float t) { return t > 1.2 ? 1.0 : saturate(t * 6.0) * (1.0 - exp(-5.5 * t) * cos(11.0 * t)); }
+
+void Puff(float3 at, uint id, float size, float dark, int many)
+{
+    for (int k = 0; k < many; k++)
+    {
+        float4 h = Hash4(id * 31u + k);
+        float u = frac(_T * 0.16 + k / float(many) + h.x * 0.2), a = 0.30 * min(1.0, u * 7.0) * (1.0 - u);
+        Glow(at + float3(u * u * 4.2 + 0.25 * sin(u * 8.0 + h.y * 9.0), u * 4.4, u * 2.0) * size, size * (0.30 + 1.9 * u), _Around.rgb * dark * a, a);
+    }
+}
+
+[numthreads(64, 1, 1)]
+void Lots(uint id : SV_DispatchThreadID)
+{
+    uint t = id / (LOTS * LOTS), k = id % (LOTS * LOTS);
+    float4 s = _LotRW[id];
+    if (int(t) >= _TownCount) { if (s.x > 0.0) _LotRW[id] = 0.0; return; }
+    Town T = _Towns[t];
+    int2 g = int2(k % LOTS, k / LOTS) - LOTS / 2;
+    if (s.x <= 0.0 && (T.a.z < 0.1 || max(abs(g.x), abs(g.y)) > T.a.z * 1.6 + 2.0)) return;
+
+    float4 h = Hash4(id * 3u + 17u), r = Hash4(id + uint(_Frame) * 442369u);
+    float stands = s.x > 0.0 ? s.x - 1.0 : floor(min(T.b.x, 5.0));
+    float loose = stands < 0.5 ? 0.85 : stands < 1.5 ? 0.30 : 0.05;                  // early villages have no straight lines
+    float2 q = g + (h.xy - 0.5) * loose, p = T.a.xy + Turn(q, T.a.w);
+    if (any(p < 3.0) || any(p > MAP - 3.0)) return;
+
+    float4 land = GroundAt(p);
+    float road = RoadAt(p, _T);
+    float far = length(q) / max(T.a.z, 0.1) + (NoiseAt(p / 60.0).y - 0.5) * 0.9 - 0.30 * exp(-road * 0.5) * saturate(T.b.x * 0.5);
+    float v = saturate(1.0 - far);
+    bool street = uint(g.x + 500) % 5u == 0u || uint(g.y + 498) % 6u == 0u;
+    static const float FULL[6] = { 0.30, 0.74, 0.86, 0.90, 0.92, 0.66 };
+    bool ok = !street && far < 1.0 && int(_Owner.Load(int3(p, 0))) == int(t) && land.x > 0.32 && land.y > 0.75
+        && _Normal.SampleLevel(sampler_LinearClamp, p / MAP, 0).y > 0.84 && road > 0.95 && length(q) > T.b.w;
+    float leaving = saturate(T.b.x - 6.0);
+    ok = ok && h.x < FULL[int(min(T.b.x, 5.0))] && (leaving <= 0.0 || h.w > leaving * 1.25 - 0.15);
+    float want = clamp(floor(T.b.x + (h.y - 0.5) * 0.8 + 0.30 - 0.45 * min(far, 1.2)), 0.0, 5.0);
+
+    // life
+    if (s.z > 0.0)
+    {
+        s.z -= _Dt * 0.35;
+        if (s.z <= 0.0) s = float4(0.0, _T + 1.5 + h.w * 3.5, 0.0, 0.0);
+    }
+    else if (ok && s.x <= 0.0 && _T > s.y && r.x < _Dt * 1.8) s = float4(want + 1.0, _T, 0.0, 1.0);
+    else if (ok && s.x > 0.0 && want + 1.0 > s.x && r.x < _Dt * 0.9) s = float4(want + 1.0, _T, 0.0, 1.0);
+    else if (s.x > 0.0)
+    {
+        s.w = ok ? min(1.0, s.w + _Dt) : s.w - _Dt * (leaving > 0.0 ? 0.35 : 0.8);
+        if (s.w <= 0.0) s = float4(0.0, _T + 0.5, 0.0, 0.0);
+        uint by = r.y < 0.25 ? 1u : r.y < 0.5 ? uint(-1) : r.y < 0.75 ? LOTS : uint(-LOTS);     // fire jumps to the house next door
+        float next = _LotRW[(id + by) % (TOWNS * LOTS * LOTS)].z;
+        if (next > 0.3 && next < 0.8 && r.z < _Dt * 1.7) s.z = 1.0;
+    }
+    if (_Strike.w > 0.5 && s.x > 0.0 && length(p - _Strike.xy) < _Strike.z * (0.55 + 0.45 * h.z)) s.z = 1.0 - 0.3 * r.w;
+    _LotRW[id] = s;
+    if (s.x <= 0.0) return;
+
+    float y = land.x - 0.18, high = y + 1.0;
+    if (!Seen(float3(p.x, y, p.y), 9.0 + 14.0 * v)) return;
+    float grow = Spring(_T - s.y) * smoothstep(0.0, 1.0, s.w) * (s.z > 0.0 ? 0.35 + 0.65 * s.z : 1.0);
+    float yaw = T.a.w + (stands < 1.5 ? (h.w - 0.5) * 0.9 * loose * 2.0 : 0.0) + (h.z > 0.5 ? 1.5708 : 0.0);
+    float away = length(float3(p.x, y, p.y) - _EyeO), burn = s.z;
+    int e = int(s.x - 0.5);
+
+    if (_T - s.y < 0.5 && away < 130.0 && h.y < 0.5) { float u = (_T - s.y) * 2.0, a = 0.25 * (1.0 - u); Glow(float3(p.x, y + 0.4, p.y), 0.8 + u, _Around.rgb * float3(0.8, 0.7, 0.55) * a, a); }
+    if (burn > 0.0)
+    {
+        float f = 0.7 + 0.3 * sin(_T * 13.0 + h.x * 60.0);
+        for (int j = 0; j < 3; j++) { float u = frac(_T * 1.5 + j / 3.0 + h.y); Glow(float3(p.x, y + 0.4 + u * 1.5, p.y), 1.1 * (1.2 - u), float3(3.2, 1.0, 0.18) * f * (1.0 - u) * saturate(burn * 3.0), 0.0); }
+        if (h.z < 0.35) Puff(float3(p.x, y + 1.0, p.y), id, 1.3, 0.16, 4);
+    }
+
+    if (e == 0)
+    {
+        Box(p, y, yaw, float3(0.62 + 0.16 * h.z, 0.24 * grow, 0.60), 0.52 * grow, 0.25 * step(0.6, h.y), 0, h.z, burn);
+        if (h.w > 0.80)
+        {
+            float2 at = p + float2(0.75, 0.1);
+            Glow(float3(at.x, y + 0.35, at.y), 0.40, float3(3.0, 1.1, 0.25) * (0.7 + 0.3 * sin(_T * 12.0 + h.x * 50.0)), 0.0);
+            Glow(float3(at.x, y + 0.4, at.y), 2.2, float3(1.0, 0.4, 0.1) * 0.16 * _Night, 0.0);
+            if (away < 160.0) Puff(float3(at.x, y + 0.5, at.y), id, 0.45, 0.45, 5);
+        }
+    }
+    else if (e == 1)
+    {
+        float up = 0.42 + 0.34 * h.z + 0.4 * v * h.y;
+        Box(p, y, yaw, float3(0.86, up * grow, 0.80), 0.0, 1.0, 1, h.w, burn);
+        if (h.y > 0.5) Box(p + Turn(float2(0.18, 0.1), yaw), y + up * grow, yaw, float3(0.46, 0.36 * grow, 0.52), 0.0, 1.0, 1, h.x, burn);
+    }
+    else if (e == 2)
+    {
+        float up = 0.50 + 0.45 * h.w + 0.5 * v * h.y;
+        Box(p, y, yaw, float3(0.90, up * grow, 0.68), (0.46 + 0.2 * h.y) * grow, 1.0, 2, h.z, burn);
+        if (h.x < 0.16) Box(p + Turn(float2(0.1, 0.16), yaw), y, yaw + 1.5708, float3(0.80, up * 0.9 * grow, 0.46), 0.40 * grow, 1.0, 2, h.z, burn);
+        if (far > 0.8 && h.x > 0.83)                                                                    // a windmill at the edge of town
+        {
+            Box(p, y, yaw, float3(0.52, 1.5 * grow, 0.52), 0.45 * grow, 0.0, 1, 0.9, burn);
+            for (int j = 0; j < 3; j++)
+            {
+                // the sails are thin boxes stacked along two turning arms; close enough at this size
+                float a = _T * 1.3 + h.w * 6.0 + j * 1.0472;
+                float2 off = Turn(float2(0.36, cos(a) * 0.42), yaw);
+                Box(p + off, y + (1.5 + sin(a) * 0.42 - 0.22) * grow, yaw, float3(0.04, 0.44 * grow, 0.16), 0.0, 1.0, 9, 0.5, burn);
+                Box(p + Turn(float2(0.36, -cos(a) * 0.42), yaw), y + (1.5 - sin(a) * 0.42 - 0.22) * grow, yaw, float3(0.04, 0.44 * grow, 0.16), 0.0, 1.0, 9, 0.5, burn);
+            }
+        }
+        if (h.w > 0.90 && away < 150.0) Puff(float3(p.x, y + up + 0.6, p.y), id, 0.42, 0.6, 5);
+    }
+    else if (e == 3)
+    {
+        bool works = far > 0.38 && NoiseAt(p / 45.0).x > 0.56 && h.z > 0.35;
+        if (works)
+        {
+            Box(p, y, T.a.w, float3(0.98, 0.72 * grow, 0.96), 0.26 * grow, 1.0, 3, 0.15, burn);
+            if (h.x < 0.34)
+            {
+                float2 at = p + Turn(float2(0.25, 0.2), yaw);
+                Box(at, y, yaw, float3(0.24, (2.4 + h.w) * grow, 0.24), 0.0, 1.0, 3, 0.05, burn);
+                if (h.x < 0.17 && grow > 0.9) Puff(float3(at.x, y + 2.5 + h.w, at.y), id, 0.95, 0.30, 8);
+            }
+        }
+        else
+        {
+            float up = 0.75 + 1.25 * v * (0.4 + h.w) + 0.3 * h.y;
+            Box(p, y, T.a.w + (h.z > 0.5 ? 1.5708 : 0.0), float3(0.94, up * grow, 0.90), 0.26 * grow, 0.65, 3, h.z, burn);
+        }
+    }
+    else if (e == 4)
+    {
+        float up = 0.6 + 12.5 * pow(v, 2.0) * (0.25 + h.z * h.z * 1.3) * saturate(T.a.z / 20.0) + 0.4 * h.y;
+        if (up < 1.5 && far > 0.55) Box(p, y, yaw, float3(0.72, 0.42 * grow, 0.62), 0.24 * grow, 0.7, 2, h.z, burn);
+        else if (up < 2.6) { Box(p, y, T.a.w, float3(0.90, up * grow, 0.90), 0.0, 1.0, 5, h.z, burn); }
+        else
+        {
+            float kind = h.y < 0.6 ? 4.0 : 5.0;
+            Box(p, y, T.a.w, float3(0.96, up * 0.62 * grow, 0.96), 0.0, 1.0, kind, h.w, burn);
+            Box(p, y + up * 0.62 * grow, T.a.w, float3(0.74, up * 0.38 * grow, 0.74), 0.0, 1.0, kind, h.w, burn);
+            if (h.x < 0.3) Box(p, y + up * grow, T.a.w, float3(0.06, 0.18 * up * grow, 0.06), 0.0, 1.0, 10, h.w, burn);
+        }
+        high = y + up * grow;
+        if (up > 7.0 && _Night > 0.1) Glow(float3(p.x, high + 0.25 + 0.18 * up * step(h.x, 0.3), p.y), 0.7, float3(4.0, 0.25, 0.15) * step(0.5, frac(_T * 0.6 + h.w)) * _Night * grow, 0.0);
+    }
+    else
+    {
+        // whole blocks give way to one great tower in a garden; the rest stays low
+        uint2 in5 = uint2(g + int2(500, 498)) % uint2(5, 6), block = uint2(g + int2(500, 498)) / uint2(5, 6);
+        float4 b = Hash4(block.x + block.y * 211u + t * 40009u);
+        if (b.x < 0.34 + 0.5 * v)
+        {
+            if (in5.x != 2u || in5.y != 3u) return;
+            p += Turn(float2(0.5, 0.0), T.a.w);
+            float up = 3.0 + 30.0 * pow(v, 1.5) * (0.22 + b.y * b.y) * saturate(T.a.z / 24.0), wide = 3.1 - 0.9 * b.z, at = y;
+            float twist = b.w < 0.45 ? 0.24 : 0.0, taper = b.w < 0.45 ? 0.80 : 0.90;
+            [loop] for (int j = 0; j < 5; j++)
+            {
+                float part = up * (0.27 - 0.035 * j) * grow;
+                bool last = j == 4;
+                Box(p, at, T.a.w + j * twist, float3(wide, part, wide), last ? up * (b.z < 0.5 ? 0.30 : 0.05) * grow : 0.0, 0.0, 6, b.y, burn);
+                at += part;
+                if (!last && b.w > 0.25) { Box(p, at, T.a.w + j * twist, float3(wide, 0.10 * grow, wide), 0.0, 1.0, 14, b.z, burn); }        // a terrace of trees
+                wide *= taper;
+            }
+        }
+        else Box(p, y, yaw, float3(0.92, (0.45 + 0.9 * h.y * v + 0.3 * h.w) * grow, 0.88), 0.30 * grow, 0.3, h.y < 0.4 ? 14 : 6, h.z, burn);
+    }
+}
+
+// ---------------------------------------------------------------- forest
+
+[numthreads(8, 8, 1)]
+void Woods(uint2 id : SV_DispatchThreadID)
+{
+    float4 h = Hash4(id.x + id.y * TREES + 5u);
+    float2 p = (id + 0.1 + 0.8 * h.xy) * (MAP / TREES);
+    float4 g = GroundAt(p), realm = RealmAt(p);
+    if (g.x < 0.5 || g.y < 0.4) return;
+    float up = _Normal.SampleLevel(sampler_LinearClamp, p / MAP, 0).y;
+    if (up < 0.70 || RoadAt(p, _T) < 0.9) return;
+    float wild = saturate(_Age - 6.0);
+    float park = 0.34 * saturate(_Age - 4.7) + wild * 1.1;                           // trees come back into the streets
+    float dense = g.w * (1.0 - realm.y * 0.96) * (1.0 - smoothstep(0.02, 0.35, realm.x)) + realm.x * park + 0.05 * realm.y;
+    dense *= 1.0 - realm.w;
+    float size = saturate((dense - h.z) * 3.5);
+    if (size <= 0.02 || !Seen(float3(p.x, g.x, p.y), 8.0)) return;
+    float cold = saturate((g.x - 7.0) / 12.0 + (NoiseAt(p / 150.0).y - 0.5) * 2.4 + 0.25);
+    Tree o;
+    o.a = float4(p.x, g.x - 0.08, p.y, size * (0.70 + 0.62 * h.w));
+    o.b = float4(h.w, h.x < cold ? 1.0 : 0.0, h.y * TAU, 0.0);
+    _TreeOut.Append(o);
+}
+
+// ---------------------------------------------------------------- traffic
+
+[numthreads(64, 1, 1)]
+void Traffic(uint id : SV_DispatchThreadID)
+{
+    float4 h = Hash4(id * 5u + 71u);
+    float life = saturate((6.3 - _Age) * 4.0);
+    if (int(id) < _Counts.x)
+    {
+        float4 s = _Slots[id];
+        static const float BUSY[7] = { 0.03, 0.10, 0.16, 0.22, 0.60, 0.42, 0.10 }, PACE[7] = { 1.2, 1.6, 2.2, 2.6, 6.0, 9.0, 9.0 };
+        int e = int(min(_Age, 6.0));
+        if (h.x < BUSY[e] * life)
+        {
+            bool back = h.y > 0.5;
+            float d = frac((s.z + _T * PACE[e] * (0.8 + 0.4 * h.z)) / s.y);
+            float at = (back ? 1.0 - d : d) * s.y;
+            int i = int(s.x) + int(min(at, s.y - 1.0));
+            float4 a = _Points[i], b = _Points[i + 1];
+            if (_T > b.w)
+            {
+                float3 p = lerp(a.xyz, b.xyz, saturate(at - floor(min(at, s.y - 1.0))));
+                float2 dir = normalize(b.xz - a.xz + 1e-5) * (back ? -1.0 : 1.0);
+                p.xz += float2(dir.y, -dir.x) * 0.20;
+                p.y = max(p.y, GroundAt(p.xz).x);
+                if (Seen(p, 2.0))
+                {
+                    float yaw = atan2(dir.y, dir.x);
+                    float3 nose = p + float3(dir.x, 0.0, dir.y) * 0.2 + float3(0.0, 0.12, 0.0), tail = p - float3(dir.x, 0.0, dir.y) * 0.2 + float3(0.0, 0.12, 0.0);
+                    if (e < 1) Box(p.xz, p.y, yaw, float3(0.10, 0.26, 0.10), 0.10, 0.0, 8, h.w, 0.0);
+                    else if (e < 4) { Box(p.xz, p.y, yaw, float3(0.36, 0.17, 0.20), 0.10, 1.0, h.z > 0.5 ? 8 : 9, h.w, 0.0); if (h.z > 0.4) Glow(nose + float3(0, 0.12, 0), 0.40, float3(1.4, 0.7, 0.25) * 0.6 * _Night, 0.0); }
+                    else
+                    {
+                        float lift = e > 4 ? 0.35 : 0.0;
+                        Box(p.xz, p.y + 0.02 + lift, yaw, float3(0.36, 0.12, 0.17), 0.06, 0.4, e > 4 ? 6 : 13, h.w, 0.0);
+                        Glow(nose + float3(0, lift, 0), 0.34, float3(1.5, 1.35, 1.0) * _Night, 0.0);
+                        Glow(tail + float3(0, lift, 0), 0.30, (e > 4 ? float3(0.2, 1.1, 1.5) : float3(1.7, 0.10, 0.06)) * _Night, 0.0);
+                    }
+                }
+            }
+        }
+    }
+    // later still, traffic takes to the air between the towns
+    float fly = saturate(_Age - 4.9) * life;
+    if (id < 5200u && _TownCount > 1 && h.w < fly)
+    {
+        uint a = uint(h.x * h.x * _TownCount), b = uint(h.y * _TownCount);
+        float2 pa = _Towns[a].a.xy, pb = _Towns[b].a.xy;
+        float len = length(pb - pa);
+        if (a != b && len < 190.0)
+        {
+            float u = frac(h.z + _T * 13.0 / len);
+            float2 dir = (pb - pa) / len, side = float2(dir.y, -dir.x);
+            float arc = 4.0 * u * (1.0 - u);
+            float lane = float(id % 3u);
+            float2 at = lerp(pa, pb, u) + side * (1.0 + lane * 0.5 + arc * len * 0.05);
+            float3 p = float3(at.x, max(GroundAt(at).x, 0.0) * 0.6 + 5.0 + lane * 0.7 + arc * (3.0 + len * 0.05), at.y);
+            if (Seen(p, 2.0))
+            {
+                Box(p.xz, p.y, atan2(dir.y, dir.x), float3(0.46, 0.13, 0.22), 0.08, 0.4, 6, h.w, 0.0);
+                Glow(p + float3(dir.x, 0.0, dir.y) * 0.25, 0.42, float3(0.8, 1.3, 1.6) * (0.10 + 0.75 * _Night), 0.0);
+            }
+        }
+    }
+}
+
+[numthreads(64, 1, 1)]
+void Merge(uint id : SV_DispatchThreadID)
+{
+    if (int(id) < _Counts.y) _PartOut.Append(_OwnParts[id]);
+    if (int(id) < _Counts.z) _SpriteOut.Append(_OwnSprites[id]);
+}

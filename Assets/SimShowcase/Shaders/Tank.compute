@@ -1,0 +1,363 @@
+// A tank of water with soft jelly in it, by the moving-least-squares material point method. Matter
+// is particles; forces are worked out on a grid. Every substep each particle hands its mass and
+// momentum, and the push of its own stress, to the 27 grid nodes around it; the grid applies
+// gravity, walls and the pointer; then each particle picks its new velocity back up. Water and
+// jelly differ only in their stress, and because they share one grid they push on each other for
+// free: the ducks float because they are light, not because anything says so.
+//
+// Afterwards the particles are poured into a finer volume, softened, and handed to the ray tracer.
+// The Caustics kernel shoots sunlight through that same volume and counts where it lands.
+#pragma kernel P2G
+#pragma kernel Grid
+#pragma kernel G2P
+#pragma kernel Splat
+#pragma kernel SoftenX
+#pragma kernel SoftenY
+#pragma kernel SoftenZ
+#pragma kernel Caustics
+#pragma kernel Develop
+
+SamplerState sampler_LinearClamp;
+#include "SimCommon.hlsl"
+#include "TankCommon.hlsl"
+
+struct Particle
+{
+    float4 x;               // position; w = 0 water, 1 jelly
+    float4 v;               // velocity; w = density gathered last substep
+    float4 c0, c1, c2;      // rows of the velocity gradient; w = foam or paint, hue, mass
+    float4 f0, f1, f2;      // rows of the deformation (jelly only)
+};
+
+RWStructuredBuffer<Particle> _Particles;
+RWStructuredBuffer<int> _Momentum;           // 4 per node: momentum and mass, fixed point so they can be added atomically
+RWStructuredBuffer<float4> _Nodes;           // velocity, mass
+uint _Count;
+
+#define REST 4.0                             // particles per cell in still water
+#define FIXED 1048576.0
+
+float3 _Gravity;
+float _Spin;                                 // speed of the whirlpool
+float _Gather;                               // pull toward the middle, for weightlessness
+float _Jet;                                  // the fountain
+float3 _RayO, _RayD, _Push, _Grab;           // the pointer through the tank; _Grab is the point it holds
+float _Step;                                 // substep length
+
+uint Node(int3 c) { return c.x + GRID.x * (c.y + GRID.y * c.z); }
+
+void Weights(float3 x, out int3 base, out float3 fx, out float3 w[3])
+{
+    base = int3(x - 0.5);
+    fx = x - base;
+    w[0] = 0.5 * (1.5 - fx) * (1.5 - fx);
+    w[1] = 0.75 - (fx - 1.0) * (fx - 1.0);
+    w[2] = 0.5 * (fx - 0.5) * (fx - 0.5);
+}
+
+[numthreads(256, 1, 1)]
+void P2G(uint id : SV_DispatchThreadID)
+{
+    if (id >= _Count) return;
+    Particle p = _Particles[id];
+    float3x3 C = float3x3(p.c0.xyz, p.c1.xyz, p.c2.xyz);
+    float mass = p.c2.w;
+    float3x3 stress;
+    float volume;
+    static const float3x3 I = float3x3(1, 0, 0, 0, 1, 0, 0, 0, 1);
+
+    if (p.x.w < 0.5)
+    {
+        // water resists being squeezed, hardly resists being sheared
+        float d = max(p.v.w, 1.0) / REST;
+        volume = 1.0 / (d * REST);
+        float d2 = d * d;
+        float pressure = clamp(16.0 * (d2 * d2 * d - 1.0), -0.12, 80.0);
+        stress = -pressure * I + 0.14 * (C + transpose(C));
+    }
+    else
+    {
+        // jelly remembers its shape: a neo-Hookean solid
+        float3x3 F = float3x3(p.f0.xyz, p.f1.xyz, p.f2.xyz);
+        volume = 0.5 / REST;                 // twice as many particles as water, each half the size
+        float J = clamp(determinant(F), 0.2, 4.0);
+        stress = (24.0 * (mul(F, transpose(F)) - I) + 14.0 * log(J) * I) + 0.25 * (C + transpose(C));
+    }
+
+    float3x3 Q = -_Step * volume * 4.0 * stress + mass * C;
+    int3 base;
+    float3 fx, w[3];
+    Weights(p.x.xyz, base, fx, w);
+    for (int k = 0; k < 27; k++)
+    {
+        int3 o = int3(k % 3u, (uint)k / 3u % 3u, (uint)k / 9u);
+        float weight = w[o.x].x * w[o.y].y * w[o.z].z;
+        float3 m = weight * (mass * p.v.xyz + mul(Q, o - fx));
+        uint n = Node(base + o) * 4u;
+        InterlockedAdd(_Momentum[n], int(m.x * FIXED));
+        InterlockedAdd(_Momentum[n + 1], int(m.y * FIXED));
+        InterlockedAdd(_Momentum[n + 2], int(m.z * FIXED));
+        InterlockedAdd(_Momentum[n + 3], int(weight * mass * FIXED));
+    }
+}
+
+[numthreads(4, 4, 4)]
+void Grid(uint3 id : SV_DispatchThreadID)
+{
+    uint n = Node(id), m = n * 4u;
+    float mass = _Momentum[m + 3] / FIXED;
+    float3 v = 0;
+    if (mass > 1e-4)
+    {
+        v = float3(_Momentum[m], _Momentum[m + 1], _Momentum[m + 2]) / FIXED / mass;
+        float3 x = id;
+        float3 a = _Gravity;
+        float3 mid = float3(GRID) * 0.5;
+
+        // whirlpool: chase a spinning velocity, faster toward the axis
+        float2 q = x.xz - mid.xz;
+        float r = length(q);
+        float2 spin = float2(-q.y, q.x) / (r + 3.0) * min(1.0, 26.0 / (r + 8.0)) * _Spin;
+        a.xz += (spin - v.xz) * 0.035 * saturate(_Spin);
+
+        // weightless: everything falls gently toward the middle, slowly turning
+        float3 d = mid - x;
+        a += (d / (length(d) + 6.0) * 0.030 + float3(d.z, 0.0, -d.x) * 0.00025 - v * 0.012) * _Gather;
+
+        // fountain
+        a.y += _Jet * exp(-r * r / 26.0) * saturate(1.0 - x.y / 26.0);
+
+        // pointer: moving drags what the ray passes through, holding gathers it into a ball
+        float3 toRay = _RayO + _RayD * dot(x - _RayO, _RayD) - x;
+        v = lerp(v, _Push, 0.05 * saturate(length(_Push)) * exp(-dot(toRay, toRay) / 40.0));
+        float3 g = _Grab - x;
+        float gl = length(g);
+        float hold = _Hold * smoothstep(34.0, 8.0, gl);
+        a = lerp(a, g / (gl + 2.0) * 0.34 + cross(g / (gl + 1.0), float3(0, 1, 0)) * 0.10 - v * 0.10, hold);
+        v += _Burst * -g / (gl + 1.0) * 2.6 * exp(-gl * gl / 420.0);
+
+        v += a * _Step;
+        float speed = length(v);
+        v *= min(1.0, 0.75 / _Step / max(speed, 1e-4));               // nothing may cross a cell in one substep
+
+        // walls let matter slide along but not through
+        if (id.x < 3) v.x = max(v.x, 0.0);
+        if (id.y < 3) v.y = max(v.y, 0.0);
+        if (id.z < 3) v.z = max(v.z, 0.0);
+        if (int(id.x) > GRID.x - 4) v.x = min(v.x, 0.0);
+        if (int(id.y) > GRID.y - 4) v.y = min(v.y, 0.0);
+        if (int(id.z) > GRID.z - 4) v.z = min(v.z, 0.0);
+    }
+    _Nodes[n] = float4(v, mass);
+    _Momentum[m] = 0;
+    _Momentum[m + 1] = 0;
+    _Momentum[m + 2] = 0;
+    _Momentum[m + 3] = 0;
+}
+
+[numthreads(256, 1, 1)]
+void G2P(uint id : SV_DispatchThreadID)
+{
+    if (id >= _Count) return;
+    Particle p = _Particles[id];
+    int3 base;
+    float3 fx, w[3];
+    Weights(p.x.xyz, base, fx, w);
+    float3 v = 0;
+    float3x3 B = 0;
+    float density = 0;
+    for (int k = 0; k < 27; k++)
+    {
+        int3 o = int3(k % 3u, (uint)k / 3u % 3u, (uint)k / 9u);
+        float weight = w[o.x].x * w[o.y].y * w[o.z].z;
+        float4 node = _Nodes[Node(base + o)];
+        v += weight * node.xyz;
+        float3 d = o - fx;
+        B += weight * float3x3(node.x * d, node.y * d, node.z * d);
+        density += weight * node.w;
+    }
+    float3x3 C = 4.0 * B;
+    // carry the density forward to where the particle will be: pressure from stale density feeds sound waves
+    p.v = float4(v, density * clamp(1.0 - _Step * (C[0][0] + C[1][1] + C[2][2]), 0.5, 2.0));
+    p.x.xyz = clamp(p.x.xyz + v * _Step, 2.01, float3(GRID) - 3.01);
+    p.c0.xyz = C[0];
+    p.c1.xyz = C[1];
+    p.c2.xyz = C[2];
+    if (p.x.w < 0.5)
+    {
+        // water torn apart at speed turns white, then clears
+        float torn = saturate((0.6 * REST - density) * 0.9) * saturate(length(v) * 0.8 - 0.6);
+        p.c0.w = max(p.c0.w * exp(-_Step * 0.045), torn);
+    }
+    else
+    {
+        float3x3 F = float3x3(p.f0.xyz, p.f1.xyz, p.f2.xyz);
+        F += _Step * mul(C, F);
+        float J = determinant(F);
+        if (J < 0.08 || J > 12.0) F = float3x3(1, 0, 0, 0, 1, 0, 0, 0, 1);   // crushed beyond repair: forget the shape
+        p.f0.xyz = F[0];
+        p.f1.xyz = F[1];
+        p.f2.xyz = F[2];
+    }
+    _Particles[id] = p;
+}
+
+// ---------------------------------------------------------------- particles to volume
+
+RWStructuredBuffer<uint> _Amounts;           // 4 per voxel
+RWTexture3D<float4> _VolumeOut;
+Texture3D<float4> _VolumeIn;
+#define VOXELS (GRID * FINE)
+#define UNIT 4096.0
+
+[numthreads(256, 1, 1)]
+void Splat(uint id : SV_DispatchThreadID)
+{
+    if (id >= _Count) return;
+    Particle p = _Particles[id];
+    float3 q = p.x.xyz * FINE - 0.5;
+    int3 base = int3(floor(q));
+    float3 f = q - base;
+    bool jelly = p.x.w > 0.5;
+    for (int k = 0; k < 8; k++)
+    {
+        int3 o = int3(k & 1, k >> 1 & 1, k >> 2);
+        float3 t = o == 1 ? f : 1.0 - f;
+        float w = t.x * t.y * t.z * UNIT * (jelly ? 0.5 : 1.0);
+        int3 c = base + o;
+        uint n = (c.x + VOXELS.x * (c.y + VOXELS.y * c.z)) * 4u;
+        if (jelly)
+        {
+            InterlockedAdd(_Amounts[n + 1], uint(w));
+            InterlockedAdd(_Amounts[n + 2], uint(w * p.c1.w));
+        }
+        else InterlockedAdd(_Amounts[n], uint(w));
+        InterlockedAdd(_Amounts[n + 3], uint(w * p.c0.w));
+    }
+}
+
+static const float KERNEL[3] = { 0.375, 0.25, 0.0625 };
+static const int3 INNER_LO = int3(2, 2, 2) * FINE;
+static const int3 INNER_HI = (GRID - 3) * FINE;
+
+[numthreads(8, 8, 4)]
+void SoftenX(uint3 id : SV_DispatchThreadID)
+{
+    float4 sum = 0;
+    for (int k = -2; k <= 2; k++)
+    {
+        int x = clamp(int(id.x) + k, INNER_LO.x, INNER_HI.x);         // the glass does not thin the water beside it
+        uint n = (x + VOXELS.x * (id.y + VOXELS.y * id.z)) * 4u;
+        sum += float4(_Amounts[n], _Amounts[n + 1], _Amounts[n + 2], _Amounts[n + 3]) * KERNEL[abs(k)];
+    }
+    _VolumeOut[id] = sum * (FINE * FINE * FINE / (REST * UNIT));
+}
+
+[numthreads(8, 8, 4)]
+void SoftenY(uint3 id : SV_DispatchThreadID)
+{
+    float4 sum = 0;
+    for (int k = -2; k <= 2; k++) sum += _VolumeIn[int3(id.x, clamp(int(id.y) + k, INNER_LO.y, INNER_HI.y), id.z)] * KERNEL[abs(k)];
+    _VolumeOut[id] = sum;
+}
+
+[numthreads(8, 8, 4)]
+void SoftenZ(uint3 id : SV_DispatchThreadID)
+{
+    float4 sum = 0;
+    for (int k = -2; k <= 2; k++) sum += _VolumeIn[int3(id.xy, clamp(int(id.z) + k, INNER_LO.z, INNER_HI.z))] * KERNEL[abs(k)];
+    _VolumeOut[id] = sum;
+    uint n = (id.x + VOXELS.x * (id.y + VOXELS.y * id.z)) * 4u;
+    _Amounts[n] = 0;
+    _Amounts[n + 1] = 0;
+    _Amounts[n + 2] = 0;
+    _Amounts[n + 3] = 0;
+}
+
+// ---------------------------------------------------------------- caustics
+
+RWStructuredBuffer<uint> _Photons;           // 3 per texel
+Texture2D<float4> _CausticIn;
+RWTexture2D<float4> _CausticOut;
+int2 _PhotonSize;
+int2 _CausticSize;
+
+// one ray of sunlight. It carries a single colour, because water bends each colour differently.
+[numthreads(8, 8, 1)]
+void Caustics(uint2 id : SV_DispatchThreadID)
+{
+    float4 h = Hash4(id.x + id.y * 4096u + uint(_T * 60.0) * 7919u);
+    uint channel = (id.x + id.y * 2u) % 3u;
+    float ior = IOR + (float(channel) - 1.0) * 0.022;
+    float2 aim = PATCH_MIN + (id + h.xy) / float2(_PhotonSize) * PATCH_SIZE;
+
+    float3 rd = -SUN_DIR;
+    float3 ro = float3(aim.x, FLOOR_Y, aim.y) + SUN_DIR * 74.0;
+    float2 box = HitBox(ro, rd);
+    float3 light = 1.0;
+    float2 land = aim;
+    if (box.x < box.y)
+    {
+        float3 p = ro + rd * (box.x + 0.02);
+        bool wet = false;
+        const float dt = 0.95;
+        for (int s = 0; s < 110; s++)
+        {
+            bool now = Wet(p) > SURFACE;
+            if (now != wet)
+            {
+                float3 lo = p - rd * dt, hi = p;
+                for (int k = 0; k < 4; k++) { float3 m = (lo + hi) * 0.5; if ((Wet(m) > SURFACE) == wet) lo = m; else hi = m; }
+                p = hi;
+                float3 n = WetNormal(p);
+                if (wet) n = -n;
+                if (dot(n, rd) > 0.0) n = -n;
+                float3 bent = refract(rd, n, wet ? ior : 1.0 / ior);
+                if (dot(bent, bent) < 0.5) { light = 0; break; }      // trapped inside: this light goes elsewhere
+                rd = bent;
+                wet = now;
+                light *= 0.97;
+            }
+            if (wet)
+            {
+                float4 v = Vol(p);
+                light *= exp(-float3(0.030, 0.0065, 0.0042) * dt - v.a * 0.10 * dt);
+                if (v.g > 0.3) light *= lerp(1.0, Hue(v.b / v.g), 0.5) * 0.80;
+            }
+            p += rd * dt;
+            if (p.y <= FLOOR_Y || !InBox(p + float3(0, 0.02, 0))) break;
+        }
+        if (rd.y > -0.05) light = 0;
+        else land = (p + rd * ((FLOOR_Y - p.y) / rd.y)).xz;
+    }
+
+    float2 t = (land - PATCH_MIN) / PATCH_SIZE * _CausticSize - 0.5;
+    int2 b = int2(floor(t));
+    float2 f = t - b;
+    for (int k = 0; k < 4; k++)
+    {
+        int2 o = int2(k & 1, k >> 1), c = b + o;
+        if (any(c < 0) || any(c >= _CausticSize)) continue;
+        float2 w = o == 1 ? f : 1.0 - f;
+        InterlockedAdd(_Photons[(c.x + c.y * _CausticSize.x) * 3 + channel], uint(light[channel] * w.x * w.y * 1024.0));
+    }
+}
+
+// turn counts into brightness (1 = open sunlight), soften the grain and blend with the last few frames
+[numthreads(8, 8, 1)]
+void Develop(uint2 id : SV_DispatchThreadID)
+{
+    float3 sum = 0;
+    float total = 0;
+    for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++)
+        {
+            int2 c = clamp(int2(id) + int2(x, y), 0, _CausticSize - 1);
+            uint n = (c.x + c.y * _CausticSize.x) * 3;
+            float w = (2.0 - abs(x)) * (2.0 - abs(y));
+            sum += float3(_Photons[n], _Photons[n + 1], _Photons[n + 2]) * w;
+            total += w;
+        }
+    float perTexel = float(_PhotonSize.x) * _PhotonSize.y / (float(_CausticSize.x) * _CausticSize.y) / 3.0;
+    _CausticOut[id] = float4(lerp(_CausticIn[id].rgb, sum / total / 1024.0 / perTexel, 0.45), 1.0);
+}

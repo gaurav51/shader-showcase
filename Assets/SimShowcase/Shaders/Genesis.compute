@@ -1,0 +1,442 @@
+// A small world that makes itself. The land is a height field. Rain falls on it, runs downhill
+// (virtual pipes between neighbouring cells), picks rock up where it runs fast and drops it where it
+// slows, and so digs its own rivers, valleys and deltas. Lava is a second, thicker liquid that turns
+// to rock as it cools. Plants spread where there is water and warmth, towns where it is flat and
+// green, snow where it is cold. Clouds drift over it all, and rain only falls under them.
+#pragma kernel MakeNoise
+#pragma kernel Init
+#pragma kernel Aim
+#pragma kernel Flow
+#pragma kernel Move
+#pragma kernel Grow
+#pragma kernel Air
+#pragma kernel Survey
+#pragma kernel Shade
+#pragma kernel Spread
+
+SamplerState sampler_LinearClamp;
+SamplerState sampler_LinearRepeat;
+#include "SimCommon.hlsl"
+#include "GenesisCommon.hlsl"
+
+Texture2D<float4> _Ground;       // rock height, water depth, rock carried in the water, lava depth
+Texture2D<float4> _Flux;         // water leaving to the left, right, back, front
+Texture2D<float4> _Lava;         // the same for lava
+Texture2D<float4> _Life;         // plants, moisture, snow, town
+Texture2D<float4> _Plan;         // the height the land is trying to rise to
+Texture2D<float4> _Height;       // solid, water, tree, unused
+RWTexture2D<float4> _GroundOut, _FluxOut, _LavaOut, _LifeOut, _PlanOut, _HeightOut, _ReliefOut, _SlopeOut, _MatterOut, _SkyOut, _GlowOut;
+RWTexture3D<float4> _NoiseOut;
+RWStructuredBuffer<float4> _Spots;   // 0 = where the pointer touches the land, 1 = the volcano's mouth
+
+float3 _RayO, _RayD;
+float2 _Mouth;                   // where the volcano is by itself
+float _Press, _OwnMouth;         // take the pointer's spot, or _Mouth, as the volcano's mouth
+float _Rise, _Raise, _Erupt, _Rain, _Warmth, _Cloudy, _Settle;
+uint _Frame;
+
+static const int2 SIDE[4] = { int2(-1, 0), int2(1, 0), int2(0, -1), int2(0, 1) };
+
+bool In(int2 c) { return all(c >= 0) && all(c < N); }
+int2 Keep(int2 c) { return clamp(c, 0, N - 1); }
+
+// ---------------------------------------------------------------- noise
+
+#define NOISE_SIZE 96
+
+float3 Cell3(int3 c, int f)
+{
+    c = int3(uint3(c + f) % uint(f));
+    return Hash4(uint(c.x + f * (c.y + f * c.z)) + uint(f) * 65537u).xyz;
+}
+
+float Billow(float3 p, int f)
+{
+    p *= f;
+    int3 c = int3(floor(p));
+    float best = 1.0;
+    for (int z = -1; z <= 1; z++)
+        for (int y = -1; y <= 1; y++)
+            for (int x = -1; x <= 1; x++)
+            {
+                int3 o = int3(x, y, z);
+                float3 d = c + o + Cell3(c + o, f) - p;
+                best = min(best, dot(d, d));
+            }
+    return 1.0 - sqrt(best);
+}
+
+float Plain(float3 p, int f)
+{
+    p *= f;
+    int3 c = int3(floor(p));
+    float3 t = p - c;
+    t = t * t * (3.0 - 2.0 * t);
+    float sum = 0.0;
+    for (int k = 0; k < 8; k++)
+    {
+        int3 o = int3(k & 1, k >> 1 & 1, k >> 2);
+        float3 w = o == 1 ? t : 1.0 - t;
+        sum += Cell3(c + o, f).x * w.x * w.y * w.z;
+    }
+    return sum;
+}
+
+[numthreads(4, 4, 4)]
+void MakeNoise(uint3 id : SV_DispatchThreadID)
+{
+    float3 p = (id + 0.5) / NOISE_SIZE;
+    float plain = Plain(p, 4) * 0.5 + Plain(p, 8) * 0.27 + Plain(p, 16) * 0.15 + Plain(p, 32) * 0.08;
+    float a = Billow(p, 4) * 0.6 + Billow(p, 8) * 0.28 + Billow(p, 16) * 0.12;
+    float b = Billow(p, 8) * 0.6 + Billow(p, 16) * 0.4;
+    float c = Billow(p, 16) * 0.6 + Billow(p, 24) * 0.4;
+    _NoiseOut[id] = float4(saturate(lerp(plain, a, 0.55) * 1.5 - 0.35), b, c, plain);
+}
+
+// ---------------------------------------------------------------- the first day
+
+float Value(float2 p)
+{
+    int2 c = int2(floor(p));
+    float2 t = p - c;
+    t = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+    float sum = 0.0;
+    for (int k = 0; k < 4; k++)
+    {
+        int2 o = int2(k & 1, k >> 1);
+        float2 w = o == 1 ? t : 1.0 - t;
+        sum += Hash4(uint(c.x + o.x + 512) + uint(c.y + o.y + 512) * 4099u).x * w.x * w.y;
+    }
+    return sum;
+}
+
+float Fbm(float2 p)
+{
+    float sum = 0.0, a = 0.5;
+    for (int k = 0; k < 6; k++) { sum += a * Value(p); p = mul(float2x2(1.6, 1.2, -1.2, 1.6), p) + 17.3; a *= 0.5; }
+    return sum;
+}
+
+float Ridges(float2 p)
+{
+    float sum = 0.0, a = 0.55, last = 1.0;
+    for (int k = 0; k < 6; k++)
+    {
+        float r = 1.0 - abs(Value(p) * 2.0 - 1.0);
+        r *= r * last;
+        last = saturate(r * 1.4);
+        sum += a * r;
+        p = mul(float2x2(1.6, 1.2, -1.2, 1.6), p) + 9.1;
+        a *= 0.5;
+    }
+    return sum;
+}
+
+[numthreads(8, 8, 1)]
+void Init(uint2 id : SV_DispatchThreadID)
+{
+    float2 p = (id + 0.5) / SPAN * 2.0 - 1.0;
+    float2 q = p + (float2(Fbm(p * 2.3 + 3.0), Fbm(p * 2.3 + 40.0)) - 0.5) * 0.55;
+    float r = length(q * float2(0.86, 1.0));
+    float island = smoothstep(0.98, 0.16, r + (Fbm(p * 3.1 + 11.0) - 0.5) * 0.8);
+    float hills = smoothstep(0.46, 1.0, island);
+    float plan = 2.0 + 16.0 * Fbm(p * 4.0 + 60.0) + 40.0 * smoothstep(0.10, 0.40, island)            // a shelf that ends in plains
+               + (10.0 + 14.0 * Fbm(p * 6.0 + 90.0)) * smoothstep(0.3, 0.7, island) + hills * Ridges(q * 2.3 + 5.0) * 128.0;
+    float cone = length(p - (_Mouth / SPAN * 2.0 - 1.0) + (Fbm(p * 7.0 + 21.0) - 0.5) * 0.10);
+    cone = clamp(cone, 0.0, 0.477);                                                     // where the slope below bottoms out
+    plan = max(plan, 212.0 - 860.0 * cone + 900.0 * cone * cone) - 26.0 * smoothstep(0.05, 0.0, cone);
+    plan += (Fbm(p * 24.0) - 0.5) * 7.0 * island;
+    float rock = plan * 0.22;
+    _PlanOut[id] = plan;
+    _GroundOut[id] = float4(rock, max(_Sea - rock, 0.0), 0.0, 0.0);
+    _FluxOut[id] = 0.0;
+    _LavaOut[id] = 0.0;
+    _LifeOut[id] = 0.0;
+}
+
+// ---------------------------------------------------------------- pointer
+
+[numthreads(1, 1, 1)]
+void Aim(uint3 id : SV_DispatchThreadID)
+{
+    float3 p = _RayO + _RayD * max(0.0, (CLOUD_LO - _RayO.y) / min(_RayD.y, -1e-3));
+    bool hit = false;
+    for (int k = 0; k < 500 && !hit; k++)
+    {
+        float4 h = _Height[Keep(int2(p.xz))];
+        float gap = p.y - max(h.x, h.y);
+        hit = gap < 0.5 && In(int2(floor(p.xz)));
+        if (!hit) p += _RayD * clamp(gap * 0.5, 0.7, 30.0);
+        if (p.y < BASE_Y) break;
+    }
+    _Spots[0] = float4(p, hit ? 1.0 : 0.0);
+    if (_Press > 0.5) _Spots[1] = float4(clamp(p.xz, 60.0, SPAN - 60.0), 0.0, 1.0).xzyw;
+    if (_OwnMouth > 0.5) _Spots[1] = float4(_Mouth.x, 0.0, _Mouth.y, 1.0);
+    _Spots[1].y = _Height[Keep(int2(_Spots[1].xz))].x;
+}
+
+// ---------------------------------------------------------------- water, lava, rock
+
+[numthreads(8, 8, 1)]
+void Flow(uint2 id : SV_DispatchThreadID)
+{
+    float4 g = _Ground[id], f = _Flux[id], l = 0.0;
+    float bed = g.r + g.a, top = bed + g.g;
+    [unroll] for (int k = 0; k < 4; k++)
+    {
+        int2 n = int2(id) + SIDE[k];
+        bool ok = In(n);
+        float4 m = _Ground[Keep(n)];
+        f[k] = ok ? max(0.0, f[k] * 0.995 + 0.14 * (top - m.r - m.a - m.g)) : 0.0;
+        l[k] = ok ? max(0.0, bed - m.r - m.a - 0.03) : 0.0;
+    }
+    float leaving = f.x + f.y + f.z + f.w;
+    f *= min(1.0, g.g / max(leaving, 1e-6));                          // no cell gives more than it has
+    l *= 0.16 * saturate(g.a * 0.6);                                  // thin lava hardly moves
+    float oozing = l.x + l.y + l.z + l.w;
+    l *= min(1.0, 0.5 * g.a / max(oozing, 1e-6));
+    _FluxOut[id] = f;
+    _LavaOut[id] = l;
+}
+
+float4 Leaving(Texture2D<float4> flux, int2 c) { return In(c) ? flux[c] : 0.0; }
+
+float Carried(float2 p)
+{
+    p = clamp(p, 0.0, SPAN - 1.001);
+    int2 c = int2(p);
+    float2 t = p - c;
+    return lerp(lerp(_Ground[c].b, _Ground[c + int2(1, 0)].b, t.x), lerp(_Ground[c + int2(0, 1)].b, _Ground[c + 1].b, t.x), t.y);
+}
+
+[numthreads(8, 8, 1)]
+void Move(uint2 id : SV_DispatchThreadID)
+{
+    int2 c = id;
+    float4 g = _Ground[c], f = _Flux[c], l = _Lava[c];
+    float left = Leaving(_Flux, c + SIDE[0]).y, right = Leaving(_Flux, c + SIDE[1]).x;
+    float back = Leaving(_Flux, c + SIDE[2]).w, front = Leaving(_Flux, c + SIDE[3]).z;
+    float water = max(0.0, g.g + left + right + back + front - (f.x + f.y + f.z + f.w));
+    float2 v = 0.5 * float2(left - f.x + f.y - right, back - f.z + f.w - front) / max(0.5 * (g.g + water), 0.12);
+    v = clamp(v, -1.0, 1.0);
+
+    float lava = g.a + Leaving(_Lava, c + SIDE[0]).y + Leaving(_Lava, c + SIDE[1]).x + Leaving(_Lava, c + SIDE[2]).w + Leaving(_Lava, c + SIDE[3]).z - (l.x + l.y + l.z + l.w);
+
+    float4 near;
+    float slide = 0.0;
+    [unroll] for (int k = 0; k < 4; k++)
+    {
+        near[k] = _Ground[Keep(c + SIDE[k])].r;
+        float d = near[k] - g.r;
+        slide += sign(d) * max(abs(d) - 1.15, 0.0) * 0.12;             // too steep to stand
+    }
+    float2 grad = 0.5 * float2(near.y - near.x, near.w - near.z);
+    float slope = length(grad);
+    float tilt = slope / sqrt(1.0 + slope * slope);
+    float rock = g.r + slide;
+
+    // fast water on a slope can carry a lot. Hard and soft beds alternate, which leaves terraces.
+    float carried = Carried(id - v);
+    float plants = _Life[c].r;
+    float hard = 0.55 + 0.45 * sin(g.r * 0.33 + _Plan[c].r * 0.02);
+    float room = 1.9 * length(v) * max(tilt, 0.03) * saturate(water * 1.5) * saturate(1.0 - water / 16.0);
+    float want = room - carried;
+    float dig = want > 0.0 ? want * 0.055 * hard * (1.0 - 0.7 * plants) : want * 0.05;
+    dig = min(dig, 0.2 * max(0.0, g.r - min(min(near.x, near.y), min(near.z, near.w))));    // rivers do not drill holes
+    rock -= dig;
+    carried = max(0.0, carried + dig);
+
+    float cloud = _Sky.SampleLevel(sampler_LinearClamp, (id + 0.5) / SPAN, 0).r;
+    water += _Rain * (0.22 + smoothstep(0.45, 0.95, cloud));
+    if (rock + lava + water > _Sea + 0.05) water = max(0.0, water - 0.00005);
+
+    // the hand, the deep, and the mouth of the volcano
+    float plan = _Plan[c].r;
+    rock += plan * 0.78 * _Rise;
+    float2 d = id - _Spots[1].xz;
+    float rr = dot(d, d);
+    float rough = _Noise.SampleLevel(sampler_LinearRepeat, float3(id / 160.0, 0.37), 0).a + 0.5;
+    rock += _Raise * exp(-rr * rough * rough / 1500.0) * smoothstep(236.0, 190.0, rock);
+    lava += _Erupt * exp(-rr / 40.0);
+
+    // lava stiffens into rock, at once where it meets water
+    float set = min(lava, 0.0006 + 0.05 * lava * saturate(water * 2.0));
+    rock += set;
+    lava -= set;
+    water = max(0.0, water - 0.02 * saturate(lava));
+
+    if (any(c < 2) || any(c > N - 3))
+    {
+        water = lerp(water, max(0.0, _Sea - rock - lava), 0.2);       // beyond the edge the sea goes on
+        lava *= 0.9;
+        carried = 0.0;
+    }
+    _GroundOut[id] = float4(rock, water, carried, lava);
+}
+
+// ---------------------------------------------------------------- life
+
+[numthreads(8, 8, 1)]
+void Grow(uint2 id : SV_DispatchThreadID)
+{
+    int2 c = id;
+    float4 g = _Ground[c], a = _Life[c];
+    float2 grad = 0.25 * float2(_Ground[Keep(c + int2(2, 0))].r - _Ground[Keep(c - int2(2, 0))].r, _Ground[Keep(c + int2(0, 2))].r - _Ground[Keep(c - int2(0, 2))].r);
+    float slope = length(grad), up = g.r - _Sea;
+    float wobble = _Noise.SampleLevel(sampler_LinearRepeat, float3(id / 230.0, 0.71), 0).a - 0.5;
+    float warm = _Warmth - max(up, 0.0) * 0.0082 + wobble * 0.35;
+    bool dry = g.g < 0.35, cool = g.a < 0.03;
+
+    float damp = 0.0;
+    [unroll] for (int k = 0; k < 4; k++) damp += 0.25 * _Life[Keep(c + SIDE[k] * 6)].g;
+    damp = max(damp * (1.0 - 0.22 * _Dt), g.g > 0.12 ? 1.0 : 0.35 * smoothstep(0.35, 0.8, _Sky.SampleLevel(sampler_LinearClamp, (id + 0.5) / SPAN, 0).r));
+
+    // seeds blow in from a random spot nearby
+    float4 h = Hash4(id.x + id.y * N + _Frame * 1973u);
+    float2 hop = Gauss(h.xy) * 9.0;
+    float4 from = _Life[Keep(c + int2(hop))];
+
+    float good = smoothstep(0.03, 0.3, damp) * smoothstep(0.02, 0.3, warm) * smoothstep(1.15, 0.6, slope) * (up > 0.8 && dry && cool ? 1.0 : 0.0);
+    float seed = h.z < 0.00002 ? 0.5 : 0.0;
+    float plants = a.r + _Dt * (2.4 * good * max(a.r, from.r) * (1.0 - a.r) - 1.4 * (1.0 - good) * a.r) + seed * good;
+
+    float quarter = _Noise.SampleLevel(sampler_LinearRepeat, float3(id / 300.0, 0.13), 0).a;
+    float site = smoothstep(0.42, 0.22, slope) * smoothstep(0.1, 0.4, damp) * smoothstep(0.25, 0.45, warm) * smoothstep(0.47, 0.55, quarter) * (up > 2.0 && up < 60.0 && g.g < 0.12 && cool ? 1.0 : 0.0);
+    float founder = h.w < 0.000012 ? 0.6 : 0.0;
+    float town = a.a + _Settle * (_Dt * 1.1 * site * max(a.a, from.a) * (1.0 - a.a) + founder * site) - _Dt * (0.05 + 0.8 * (g.g > 0.6 ? 1.0 : 0.0)) * (1.0 - site) * a.a;
+
+    float white = smoothstep(0.10, -0.06, warm) * smoothstep(1.3, 0.7, slope) * (cool ? 1.0 : 0.0);
+    float snow = lerp(a.b, white, 1.0 - exp(-_Dt * 0.7));
+    float alive = cool ? 1.0 : 0.0;
+    _LifeOut[id] = float4(saturate(plants) * alive, damp, snow, saturate(town) * alive);
+}
+
+// ---------------------------------------------------------------- air
+
+#define AIR 256
+
+[numthreads(8, 8, 1)]
+void Air(uint2 id : SV_DispatchThreadID)
+{
+    float2 c = (id + 0.5) * (SPAN / AIR);
+    float4 n = _Noise.SampleLevel(sampler_LinearRepeat, float3((c - _Drift) / 900.0, _T * 0.006), 0);
+    float4 n2 = _Noise.SampleLevel(sampler_LinearRepeat, float3((c - _Drift * 1.3) / 340.0, 0.5 + _T * 0.01), 0);
+    float cover = smoothstep(0.42, 0.72, n.a * 0.65 + n2.a * 0.35 + _Cloudy);
+    float2 d = c - _Spots[0].xz;
+    cover += 0.95 * exp(-dot(d, d) / 9000.0) * _Spots[0].w;               // the pointer carries a shower
+    float2 rim = min(c, SPAN - c);
+    cover = saturate(cover) * smoothstep(0.0, 110.0, min(rim.x, rim.y));
+
+    // smoke rides the wind and climbs
+    float2 swirl = float2(n2.g - 0.5, n2.b - 0.5) * 60.0;
+    float2 uv = (c - (float2(26.0, 11.0) + swirl) * _Dt) / SPAN;
+    float4 old = _Sky.SampleLevel(sampler_LinearClamp, uv, 0);
+    float2 m = c - _Spots[1].xz;
+    float ash = _Erupt * 26.0 * exp(-dot(m, m) / 260.0) * _Dt;
+    float hiss = 0.0, ground = 0.0;
+    for (int k = 0; k < 4; k++)
+    {
+        int2 q = Keep(int2(c) + int2(k & 1, k >> 1) * 2 - 1);
+        float4 g = _Ground[q];
+        ground += 0.25 * (g.r + g.g + g.a);
+        hiss += saturate(g.a * 3.0) * saturate((_Sea + 2.0 - g.r) * 0.5);
+        ash += saturate(g.a) * 0.03 * _Dt;
+    }
+    float steam = hiss * 1.6 * _Dt;
+    float had = old.g + old.b, add = ash + steam;
+    float climb = lerp(old.a + (285.0 - old.a) * 0.45 * _Dt, ground + 8.0, saturate(add / max(had + add, 1e-4)));
+    float fade = exp(-_Dt * 0.16) * smoothstep(0.0, 60.0, min(rim.x, rim.y));
+    _SkyOut[id] = float4(cover, min(old.g * fade + ash, 4.0), min(old.b * exp(-_Dt * 0.5) * fade + steam, 3.0), climb);
+}
+
+// ---------------------------------------------------------------- what the ray tracer sees
+
+float Tree(int2 c, float plants, float warm)
+{
+    const float gap = 5.0;
+    float2 p = c / gap;
+    int2 b = int2(floor(p - 0.5));
+    float tall = 0.0;
+    for (int k = 0; k < 4; k++)
+    {
+        int2 o = b + int2(k & 1, k >> 1);
+        float4 h = Hash4(uint(o.x + 8) + uint(o.y + 8) * 2053u + 991u);
+        if (plants < 0.45 + h.z * 0.5) continue;
+        float d = length(p - o - 0.5 - (h.xy - 0.5) * 0.7) * gap;
+        float r = 1.9 + 1.5 * h.w;
+        float shape = warm > 0.45 ? sqrt(saturate(1.0 - d * d / (r * r))) : saturate(1.0 - d / r) * 1.5;    // round tops low down, firs higher up
+        tall = max(tall, shape * (2.6 + 3.4 * h.w));
+    }
+    return tall;
+}
+
+[numthreads(8, 8, 1)]
+void Survey(uint2 id : SV_DispatchThreadID)
+{
+    float4 g = _Ground[id], a = _Life[id];
+    float4 h;
+    int2 lot = Keep(int2(id / uint(LOT) * LOT + LOT / 2));
+    float house = g.g < 0.6 && g.a < 0.05 ? House(id, _Life[lot].a, h) : 0.0;
+    float tree = house > 0.0 || g.a > 0.02 || g.g > 0.3 ? 0.0 : Tree(id, a.r * (1.0 - a.a), _Warmth - (g.r - _Sea) * 0.0082);
+    float solid = g.r + g.a + a.b * 1.2 + tree + house;
+    _HeightOut[id] = float4(solid, g.r + g.a + (g.g > 0.10 ? g.g : -1.0), tree, g.r + g.a + g.g);
+}
+
+[numthreads(8, 8, 1)]
+void Shade(uint2 id : SV_DispatchThreadID)
+{
+    int2 c = id;
+    float4 h = _Height[c], g = _Ground[c], a = _Life[c];
+    float4 l = _Height[Keep(c - int2(1, 0))], r = _Height[Keep(c + int2(1, 0))], b = _Height[Keep(c - int2(0, 1))], f = _Height[Keep(c + int2(0, 1))];
+    _SlopeOut[id] = 0.5 * float4(r.x - l.x, f.x - b.x, r.w - l.w, f.w - b.w);
+
+    // light: walk toward it over the land, then ask the clouds above
+    float jitter = Hash4(id.x + id.y * N).x;
+    float light = 1.0, t = 1.5 + jitter, y = max(h.x, h.y);
+    for (int k = 0; k < 32; k++)
+    {
+        float3 p = float3(id.x, y + 0.6, id.y) + _Light * t;
+        if (p.y > 250.0 || !In(int2(p.xz))) break;
+        light = min(light, 0.5 + (p.y - _Height[int2(p.xz)].x) * 14.0 / t);
+        if (light <= 0.0) break;
+        t *= 1.19;
+    }
+    light = saturate(light);
+    float2 above = id + _Light.xz / max(_Light.y, 0.15) * (CLOUD_LO + 20.0 - y);
+    float4 sky = _Sky.SampleLevel(sampler_LinearClamp, above / SPAN, 0);
+    light *= exp(-2.6 * smoothstep(0.25, 0.9, sky.r) - 1.2 * sky.g);
+
+    // open sky: how high the land stands around
+    float open = 0.0;
+    for (int s = 0; s < 8; s++)
+    {
+        float turn = (s + jitter) * TAU / 8.0;
+        float2 dir = float2(cos(turn), sin(turn));
+        float rise = 0.0;
+        for (int q = 0; q < 4; q++)
+        {
+            float away = 2.5 * pow(2.6, q);
+            rise = max(rise, (_Height[Keep(int2(id + dir * away))].x - y) / away);
+        }
+        open += 1.0 - rise / sqrt(1.0 + rise * rise);
+    }
+    _ReliefOut[id] = float4(h.x, h.y, light, open / 8.0);
+    _MatterOut[id] = float4(a.r * 0.5 + saturate(h.z * 0.4) * 0.5, g.a, a.b, a.a);
+}
+
+// light from below, a little further from its source every frame
+[numthreads(8, 8, 1)]
+void Spread(uint2 id : SV_DispatchThreadID)
+{
+    float3 sum = 0.0;
+    for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++)
+            sum += _Glow[clamp(int2(id) + int2(x, y) * 2, 0, AIR - 1)].rgb;
+    float3 light = 0.0;
+    for (int k = 0; k < 4; k++)
+    {
+        int2 c = int2(id) * 4 + int2(k & 1, k >> 1) * 2;
+        light += 0.25 * (saturate(_Ground[c].a * 1.5) * float3(1.0, 0.26, 0.04) * 1.1 + _Life[c].a * _Night * float3(1.0, 0.52, 0.18) * 0.38);
+    }
+    _GlowOut[id] = float4(sum / 9.0 * 0.93 + light * 0.30, 1.0);
+}

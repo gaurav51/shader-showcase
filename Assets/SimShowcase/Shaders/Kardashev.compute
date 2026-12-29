@@ -1,0 +1,210 @@
+// How a civilization spreads at every scale, by the same rule each time: whoever is next to
+// somebody who is already there may join in. Lights over a planet, collectors round a star,
+// settled stars through a galaxy, settled galaxies along the web of the universe.
+#pragma kernel Noise
+#pragma kernel World
+#pragma kernel Stars
+#pragma kernel Web
+#pragma kernel Lights
+#pragma kernel Swarm
+#pragma kernel Clear
+#pragma kernel Count
+#pragma kernel Settle
+
+SamplerState sampler_LinearRepeat;
+#include "SimCommon.hlsl"
+#include "KardashevCommon.hlsl"
+
+RWTexture3D<float4> _NoiseOut;
+Texture3D<float4> _Noise;
+RWTexture2D<float4> _WorldOut;
+Texture2D<float4> _World;
+RWTexture2D<float4> _LightsRW;                   // settled, flash, unused, unused
+RWStructuredBuffer<float4> _SpotsRW;
+StructuredBuffer<float4> _Spots;                 // place in its own space, seed
+RWStructuredBuffer<float2> _StateRW;             // when it was settled (0: never), when it was struck
+RWStructuredBuffer<uint> _GridRW;                // settled per cell
+StructuredBuffer<uint> _Grid;
+float4 _Touch;                                   // where the pointer is, how far it reaches
+float _Give, _Take;                              // 1 while it seeds life, 1 on the step it strikes
+float _Rate, _Fresh;
+float3 _HomeAt;                                  // where it all starts
+float3 _Span;                                    // half the size of the grid
+int _Many, _Frame;
+
+float Value(float3 p, int wrap)
+{
+    int3 c = int3(floor(p));
+    float3 t = p - c;
+    t = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+    float sum = 0.0;
+    for (int k = 0; k < 8; k++)
+    {
+        int3 o = int3(k & 1, (k >> 1) & 1, k >> 2);
+        uint3 q = uint3(c + o + wrap * 64) % uint(wrap);
+        float3 w = o == 1 ? t : 1.0 - t;
+        sum += Hash4(q.x + q.y * 257u + q.z * 65537u + uint(wrap) * 7331u).x * w.x * w.y * w.z;
+    }
+    return sum;
+}
+
+[numthreads(4, 4, 4)]
+void Noise(uint3 id : SV_DispatchThreadID)
+{
+    float3 p = (id + 0.5) / 64.0;
+    float a = 0.0, b = 0.0, amp = 0.55;
+    for (int k = 0, w = 4; k < 4; k++, w *= 2) { a += amp * Value(p * w, w); b += amp * Value(p.zxy * w + 0.37, w); amp *= 0.5; }
+    _NoiseOut[id] = float4(a / 1.03, b / 1.03, Value(p * 16.0, 16), Value(p * 32.0, 32));
+}
+
+float3 Toward(float2 uv)
+{
+    float a = (uv.x - 0.5) * TAU, y = sin((uv.y - 0.5) * 3.14159265);
+    return float3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y));
+}
+
+float Fbm(float3 p, int octaves)
+{
+    float sum = 0.0, amp = 0.5;
+    for (int k = 0; k < octaves; k++) { sum += amp * (Value(p, 4096) - 0.5); amp *= 0.52; p = p.yzx * 2.03 + 7.7; }
+    return sum;
+}
+
+[numthreads(8, 8, 1)]
+void World(uint2 id : SV_DispatchThreadID)
+{
+    float3 d = Toward((id + 0.5) / float2(2048.0, 1024.0)), p = d * 1.55 + 23.7;
+    p += 0.55 * float3(Fbm(p * 1.3 + 5.0, 4), Fbm(p * 1.3 + 9.0, 4), Fbm(p * 1.3 + 15.0, 4));
+    float land = Fbm(p, 9) * 2.3 - 0.06;
+    float ridge = 1.0 - abs(Fbm(d * 5.0 + 41.0, 7)) * 6.0;
+    float h = land + saturate(land * 5.0) * saturate(ridge) * 0.30;
+    float damp = Fbm(d * 2.6 + 77.0, 6) + 0.5;
+    float3 w = d * 3.0 + 3.0;
+    w += 0.9 * float3(Fbm(w * 1.4, 5), Fbm(w * 1.4 + 31.0, 5), 0.0);
+    float cloud = smoothstep(0.02, 0.26, Fbm(w * float3(1.0, 1.9, 1.0) + 60.0, 8) + 0.03);
+    _WorldOut[id] = float4(h, damp, cloud, Fbm(d * 38.0 + 11.0, 4) + 0.5);
+}
+
+[numthreads(256, 1, 1)]
+void Stars(uint id : SV_DispatchThreadID)
+{
+    float4 h = Hash4(id * 5u + 1u), g = Hash4(id * 5u + 2u);
+    float2 n = Gauss(h.zw), m = Gauss(g.xy);
+    float3 p;
+    float kind;
+    if (g.z < 0.20) { p = float3(n.x, n.y * 0.62, m.x) * 0.105 * (0.35 + h.x); kind = 0.0; }            // the bulge
+    else if (g.z < 0.215) { p = float3(n, m.x) * 0.5; kind = 3.0; }                                       // the halo
+    else
+    {
+        float r = 0.07 - 0.30 * log(1.0 - 0.978 * h.x), a;
+        bool arm = g.w < 0.74;
+        float which = floor(h.y * 4.0);
+        // two strong arms, two faint ones
+        if (which > 1.5 && h.w < 0.55) which -= 2.0;
+        a = which * 1.5708 * (which > 1.5 ? 1.0 : 2.0) + (which > 1.5 ? -2.4 : 0.0) + log(r / 0.12) / 0.29;
+        a += arm ? m.x * (0.12 + 0.03 / (r + 0.1)) : h.z * TAU;
+        kind = arm ? 1.0 : 2.0;
+        p = float3(cos(a) * r, m.y * 0.012 * (1.0 + 0.6 * r), sin(a) * r);
+        p.xz += n * 0.010;
+    }
+    _SpotsRW[id] = float4(p, kind + 0.99 * Hash4(id * 5u + 3u).x);
+}
+
+// Matter spread evenly, then pulled the way a random ripple in the young universe would pull it.
+// It piles up in sheets, threads and knots, as the real thing did.
+[numthreads(256, 1, 1)]
+void Web(uint id : SV_DispatchThreadID)
+{
+    float4 h = Hash4(id * 7u + 5u);
+    float3 q = (float3(id % SIDE, (id / SIDE) % SIDE, id / (SIDE * SIDE)) + h.xyz) / SIDE * 2.3 - 1.15, move = 0.0;
+    float3x3 pull = 0.0;
+    for (uint k = 0; k < 90u; k++)
+    {
+        float4 a = Hash4(k * 13u + 101u), b = Hash4(k * 13u + 102u);
+        float y = a.x * 2.0 - 1.0, w = a.y * TAU, size = 4.0 + 15.0 * a.z * a.z;
+        float3 dir = float3(sqrt(1.0 - y * y) * cos(w), y, sqrt(1.0 - y * y) * sin(w));
+        float turn = dot(q, dir) * size + b.x * TAU, much = 0.16 * (0.7 + 0.6 * b.y);
+        move += dir * sin(turn) / size * much;
+        pull += much * cos(turn) * float3x3(dir * dir.x, dir * dir.y, dir * dir.z);
+    }
+    // how much that squeezed the matter here: the knots are where the bright galaxies are
+    float squeeze = abs(determinant(float3x3(1, 0, 0, 0, 1, 0, 0, 0, 1) + pull));
+    _SpotsRW[id] = float4(q + move, 1.0 / max(squeeze, 0.04));
+}
+
+// ---------------------------------------------------------------- spreading
+
+[numthreads(8, 8, 1)]
+void Lights(uint2 id : SV_DispatchThreadID)
+{
+    const int2 size = int2(1024, 512);
+    float2 uv = (id + 0.5) / float2(size);
+    float4 s = _Fresh > 0.5 ? 0.0 : _LightsRW[id];
+    float4 w = _World.SampleLevel(sampler_LinearRepeat, uv, 0);
+    float3 d = Toward(uv);
+    float4 r = Hash4(id.x + id.y * 1024u + uint(_Frame) * 524309u);
+    // people like coasts, dislike ice, and only late build on the sea
+    float good = w.x > 0.0 ? (0.25 + 0.9 * exp(-w.x * 9.0)) * smoothstep(0.93, 0.72, abs(d.y) + w.x * 0.25) : smoothstep(2.2, 3.4, _Rate) * 0.5;
+    float a = r.x * TAU, far = 1.0 + 5.0 * r.y * r.y;
+    int2 o = int2(round(float2(cos(a) / max(sqrt(1.0 - d.y * d.y), 0.08), sin(a)) * far));
+    int2 from = int2(uint(int(id.x) + o.x + 4 * size.x) % uint(size.x), clamp(int(id.y) + o.y, 0, size.y - 1));
+    if (r.z < _LightsRW[from].x * good * _Rate * _Dt * 5.0) s.x = min(1.0, s.x + 0.34);
+    if (_Fresh > 0.5 && w.x > 0.0 && w.x < 0.09 && abs(d.y) < 0.6 && r.w > 0.9985) s.x = 1.0;       // a few first cities
+    float near = length(d - _Touch.xyz);
+    if (_Give > 0.5 && near < _Touch.w && r.w < _Dt * 6.0) s.x = 1.0;
+    if (_Take > 0.5 && near < _Touch.w * 2.0) s = float4(0.0, 1.0 - near / (_Touch.w * 2.0), 0.0, 0.0);
+    s.y *= exp(-_Dt * 1.6);
+    _LightsRW[id] = s;
+}
+
+[numthreads(256, 1, 1)]
+void Swarm(uint id : SV_DispatchThreadID)
+{
+    float2 s = _Fresh > 0.5 ? 0.0 : _StateRW[id];
+    float4 r = Hash4(id + uint(_Frame) * 196613u);
+    if (s.x <= 0.0 && float(id) < _Swarm * PANELS && _T - s.y > 2.5 && r.x < _Dt * (1.2 + 3.0 * _Give)) s.x = _T;
+    if (_Take > 0.5 && s.x > 0.0)
+    {
+        float3 p, v;
+        Orbit(id, _T, p, v);
+        if (length(p - _Touch.xyz) < _Touch.w * (0.7 + 0.5 * r.y)) s = float2(0.0, _T);
+    }
+    _StateRW[id] = s;
+}
+
+int Cell(float3 p)
+{
+    int3 c = clamp(int3((p / _Span * 0.5 + 0.5) * GRID), 0, GRID - 1);
+    return c.x + GRID * (c.y + GRID * c.z);
+}
+
+[numthreads(256, 1, 1)]
+void Clear(uint id : SV_DispatchThreadID) { _GridRW[id] = 0; }
+
+[numthreads(256, 1, 1)]
+void Count(uint id : SV_DispatchThreadID)
+{
+    if (id < uint(_Many) && _StateRW[id].x > 0.0) InterlockedAdd(_GridRW[Cell(_Spots[id].xyz)], 1u);
+}
+
+[numthreads(256, 1, 1)]
+void Settle(uint id : SV_DispatchThreadID)
+{
+    if (id >= uint(_Many)) return;
+    float2 s = _Fresh > 0.5 ? 0.0 : _StateRW[id];
+    float3 p = _Spots[id].xyz;
+    float4 r = Hash4(id + uint(_Frame) * 393241u);
+    if (s.x <= 0.0 && _Rate > 0.0)
+    {
+        // ask one random spot within reach
+        float2 a = Gauss(r.xy), b = Gauss(float2(r.z, frac(r.w * 7.0)));
+        float3 cell = _Span * 2.0 / GRID;
+        uint there = _Grid[Cell(p + float3(a, b.x) * cell * 0.9)];
+        if (r.w < _Dt * _Rate * min(there * 0.35, 1.0) && _T - s.y > 2.0) s.x = _T;
+        if (length(p - _HomeAt) < _Span.x * 0.022) s.x = _T;
+    }
+    float near = length(p - _Touch.xyz);
+    if (_Give > 0.5 && s.x <= 0.0 && near < _Touch.w && r.y < _Dt * 4.0) s.x = _T;
+    if (_Take > 0.5 && near < _Touch.w * (1.5 + 0.6 * r.y)) s = float2(0.0, _T + near / _Touch.w * 0.6);
+    _StateRW[id] = s;
+}

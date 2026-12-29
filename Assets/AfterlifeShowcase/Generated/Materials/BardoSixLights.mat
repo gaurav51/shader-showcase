@@ -27,7 +27,7 @@ Material:
     m_Floats:
     - _Fade: 1
     - _Loop: 40
-    - _RealmAge: 0
+    - _RealmAge: 27
     - _Wind: 1
     m_Colors:
     - _Womb: {r: 1.6, g: 1.05, b: 0.55, a: 1}
