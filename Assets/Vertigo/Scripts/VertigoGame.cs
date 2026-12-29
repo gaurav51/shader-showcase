@@ -7,7 +7,7 @@ namespace Vertigo
     public class Stage
     {
         public string name;
-        [Tooltip("{jump} {dash} {slide} {hook} become the button for the device in use")] public string hint;
+        [Tooltip("{jump} {dash} {slide} {hook} {slam} become the button for the device in use")] public string hint;
         public Transform pad;
         [Tooltip("Falling below this world height counts as a fall")] public float floor;
         public Renderer light;
@@ -22,7 +22,7 @@ namespace Vertigo
         public Stage[] stages;
         public ParticleSystem confetti;
 
-        const string BestKey = "Vertigo.Best";
+        const string BestKey = "Vertigo.Best.13";      // the course has 13 pads; a time on another course is another record
         public int Current { get; private set; }
         public int Falls { get; private set; }
         public float Clock { get; private set; }

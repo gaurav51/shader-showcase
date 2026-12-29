@@ -122,8 +122,8 @@ namespace Vertigo.EditorTools
             return seconds;
         }
 
-        static Intent Do(Vector3 move, bool jump = false, bool hold = false, bool dash = false, bool slide = false) =>
-            new Intent { move = move, look = F, jump = jump, jumpHeld = hold || jump, dash = dash, slideHeld = slide };
+        static Intent Do(Vector3 move, bool jump = false, bool hold = false, bool dash = false, bool slide = false, bool slam = false) =>
+            new Intent { move = move, look = F, jump = jump, jumpHeld = hold || jump, dash = dash, slideHeld = slide, slam = slam };
 
         static int Count(Beat b) => _beats.FindAll(x => x == b).Count;
 
@@ -136,7 +136,7 @@ namespace Vertigo.EditorTools
             _m.manual = true;
             _m.On += (b, p, k) => { _beats.Add(b); if (_trace != null) _trace.Add($"{b}{_where()}"); };
 
-            Ground(); Jumps(); DashAndSlide(); Walls(); Ledges(); Grapple(); Solid();
+            Ground(); Jumps(); DashAndSlide(); Walls(); Ledges(); Grapple(); Vaults(); Slams(); Glides(); Rails(); Solid();
             foreach (var p in _props) Object.DestroyImmediate(p);
             _props.Clear();
             yield return null;
@@ -380,6 +380,114 @@ namespace Vertigo.EditorTools
             Check(stretch < 0.05f, $"rope never stretches ({stretch:F3} m)");
         }
 
+        static void Vaults()
+        {
+            Fresh(new Vector3(0f, 0.05f, 0f));
+            for (int k = 0; k < 3; k++) Box(new Vector3(0f, 0.45f, 12f + k * 7f), new Vector3(12f, 0.9f, 0.6f));
+            Go(1f, t => Do(F));
+            float slowest = 99f, high = 0f;
+            int inside = 0;
+            Go(4f, t => { slowest = Mathf.Min(slowest, _m.FlatSpeed); high = Mathf.Max(high, At.y); if (Inside()) inside++; return Do(F); }, () => At.z > 30f);
+            Check(Count(Beat.Vault) == 3 && At.z > 30f && slowest > 8f && inside == 0, $"vaults three walls 0.9 m high without a button, never below {slowest:F1} m/s, {high:F2} m up, {inside} ticks inside");
+            Fresh(new Vector3(0f, 0.05f, 0f));
+            Box(new Vector3(0f, 0.5f, 14f), new Vector3(12f, 1f, 10f));
+            Go(3f, t => Do(F), () => _m.State == Move.Ground && At.y > 0.9f);
+            Check(At.y > 0.9f && Count(Beat.Vault) == 0 && Count(Beat.Mantle) == 1, "a deep 1 m block is climbed onto, not vaulted");
+            Fresh(new Vector3(0f, 0.05f, 0f));
+            Box(new Vector3(0f, 0.9f, 10f), new Vector3(12f, 1.8f, 0.6f));
+            Go(2f, t => Do(F));
+            Check(At.z < 10f && Count(Beat.Vault) == 0, "a 1.8 m wall is not vaulted");
+            Fresh(new Vector3(0f, 0.05f, 0f));
+            Box(new Vector3(0f, 0.45f, 10f), new Vector3(12f, 0.9f, 0.6f));
+            Box(new Vector3(0f, 3.2f, 10f), new Vector3(12f, 2f, 4f));
+            Go(2f, t => Do(F));
+            Check(At.z < 10f && Count(Beat.Vault) == 0, "nor one with no room above it");
+        }
+
+        static void Slams()
+        {
+            float Launch(float wait)
+            {
+                Fresh(new Vector3(0f, 0.05f, 0f));
+                Go(0.1f, t => Do(Vector3.zero));
+                Go(0.3f, t => Do(Vector3.zero, t < Dt * 0.5f, true));
+                float down = Go(1f, t => Do(Vector3.zero, false, false, false, false, t < Dt * 0.5f), () => _m.State == Move.Ground);
+                Check(Count(Beat.SlamHit) == 1 && down < 0.35f, $"slam reaches the floor in {down:F2} s");
+                Go(wait, t => Do(Vector3.zero));
+                float top = 0f;
+                Go(1.6f, t => { top = Mathf.Max(top, At.y); return Do(Vector3.zero, t < Dt * 0.5f, true); });
+                return top;
+            }
+            float quick = Launch(0.1f), late = Launch(0.5f);
+            Check(quick > 4.5f && quick < 6.5f && late < 3f, $"a jump right after the impact rises {quick:F2} m, a late one {late:F2} m");
+
+            Fresh(new Vector3(0f, 8f, 0f));
+            var pane = Box(new Vector3(0f, 4f, 0f), new Vector3(8f, 8f, 0.2f), Quaternion.Euler(90f, 0f, 0f));
+            pane.AddComponent<MeshRenderer>();
+            pane.AddComponent<GlassGate>();
+            Go(1.5f, t => Do(Vector3.zero));
+            bool held = At.y > 3.9f;
+            Go(0.3f, t => Do(Vector3.zero, t < Dt * 0.5f, true));
+            Go(1f, t => Do(Vector3.zero, false, false, false, false, t < Dt * 0.5f), () => _m.State == Move.Ground);
+            Check(held && At.y < 0.1f && Count(Beat.Shatter) == 1, "a glass floor holds a fall and breaks under a slam");
+        }
+
+        static void Glides()
+        {
+            float From(bool glide)
+            {
+                Fresh(new Vector3(0f, 20f, 0f));
+                Go(0.1f, t => Do(F));
+                Go(0.1f, t => Do(F, t < Dt * 0.5f, true));      // spends the air jump
+                Go(1f, t => Do(F, false, true), () => _m.Velocity.y < 0f);
+                Go(14f, t => Do(F, glide && t < Dt * 0.5f, true), () => _m.State == Move.Ground);
+                return At.z;
+            }
+            float far = From(true), plain = From(false);
+            Check(far > plain * 2.5f && far < 95f, $"from 20 m up a glide covers {far:F0} m, a fall {plain:F0} m");
+
+            Fresh(new Vector3(0f, 10f, 0f));
+            var go = new GameObject("Updraft");
+            go.transform.position = Arena + Vector3.down;
+            go.AddComponent<Updraft>().height = 26f;
+            _props.Add(go);
+            Go(0.05f, t => Do(Vector3.zero, t < Dt * 0.5f, true));
+            Go(0.6f, t => Do(Vector3.zero, false, true));
+            float y = At.y;
+            Go(1f, t => Do(Vector3.zero, t < Dt * 0.5f, true));
+            float up = At.y - y;
+            Go(0.5f, t => Do(Vector3.zero));
+            Check(up > 4f && _m.State != Move.Glide && _m.Velocity.y < -5f, $"rising air lifts an open glider {up:F1} m in the first second, letting go drops it");
+        }
+
+        static void Rails()
+        {
+            RailPath Lay(params Vector3[] points)
+            {
+                var go = new GameObject("Rail");
+                go.SetActive(false);
+                go.transform.position = Arena;
+                var rail = go.AddComponent<RailPath>();
+                rail.points = points;
+                go.SetActive(true);
+                _props.Add(go);
+                return rail;
+            }
+            Fresh(new Vector3(0.3f, 0.05f, 0f), false);
+            Box(new Vector3(0f, -0.5f, 0f), new Vector3(8f, 1f, 8f));
+            Lay(new Vector3(0f, 0.5f, 6f), new Vector3(0f, 0.5f, 12f), new Vector3(0f, -4f, 30f), new Vector3(0f, -4f, 40f));
+            Lay(new Vector3(5f, -4.4f, 36f), new Vector3(5f, -4.4f, 60f));
+            Go(1f, t => Do(F), () => At.z > 3f);
+            Go(1.5f, t => Do(F, t < Dt * 0.5f, false), () => _m.State == Move.Grind);
+            float start = _m.Velocity.magnitude, off = 0f;
+            Go(4f, t => { if (_m.StateTime > 0.4f) off = Mathf.Max(off, Mathf.Abs(At.x)); return Do(F); }, () => At.z > 34f || _m.State != Move.Grind);
+            Check(_m.State == Move.Grind && off < 0.02f && _m.Velocity.magnitude > start + 2f, $"catches a rail and gains speed downhill, {start:F1} to {_m.Velocity.magnitude:F1} m/s");
+            Go(1.5f, t => Do((F + R).normalized, t < Dt * 0.5f, true), () => _m.State == Move.Grind && At.x > 3f);
+            Check(_m.State == Move.Grind && Count(Beat.Rail) == 2, "hops sideways to the next rail");
+            Go(4f, t => Do(F), () => _m.State != Move.Grind);
+            Check(_m.State == Move.Air && At.z > 59f, "runs off the end into the air");
+        }
+
         static void Solid()
         {
             // the fastest things the runner can do, into the thinnest things it might meet
@@ -443,7 +551,7 @@ namespace Vertigo.EditorTools
                             dir = Quaternion.Euler(0f, (N() - 0.5f) * (N() < 0.3f ? 360f : 80f), 0f) * s.pad.forward * (N() < 0.1f ? 0f : 1f);
                             hold = N() < 0.7f; slide = N() < 0.25f; hook = N() < 0.5f;
                         }
-                        _m.Step(new Intent { move = dir, look = s.pad.forward, jump = N() < 0.03f, jumpHeld = hold, dash = N() < 0.012f, slideHeld = slide, hook = hook && k % 30 == 0, hookHeld = hook });
+                        _m.Step(new Intent { move = dir, look = s.pad.forward, jump = N() < 0.03f, jumpHeld = hold, dash = N() < 0.012f, slideHeld = slide, hook = hook && k % 30 == 0, hookHeld = hook, slam = N() < 0.006f });
                         seen.Add(_m.State);
                         Vector3 p = _m.Position, v = _m.Velocity;
                         if (float.IsNaN(p.x + p.y + p.z + v.x + v.y + v.z)) { broken++; break; }
@@ -454,7 +562,7 @@ namespace Vertigo.EditorTools
                     // wherever that ended, letting go must settle it and running must get it moving
                     if (_m.Position.y < s.floor - 20f) continue;
                     for (int k = 0; k < 360; k++) _m.Step(default);
-                    if (_m.Position.y < s.floor - 20f || _m.State != Move.Ground) { if (_m.State == Move.Hang || _m.State == Move.Air || _m.State == Move.Ground) continue; stuck++; Debug.Log($"[Vertigo] stuck in {_m.State} on {s.name} at {s.pad.InverseTransformPoint(_m.Position)}"); continue; }
+                    if (_m.Position.y < s.floor - 20f || _m.State != Move.Ground) { if (_m.State == Move.Hang || _m.State == Move.Air || _m.State == Move.Grind || _m.State == Move.Ground) continue; stuck++; Debug.Log($"[Vertigo] stuck in {_m.State} on {s.name} at {s.pad.InverseTransformPoint(_m.Position)}"); continue; }
                     float best = 0f;
                     foreach (var way in new[] { F, R, -F, -R })
                     {
@@ -482,7 +590,7 @@ namespace Vertigo.EditorTools
             bot.Reset();
             int ticks = 0, at = 0;
             bool fell = false;
-            for (; ticks < 120 * 60 && !bot.Done; ticks++)
+            for (; ticks < 120 * 110 && !bot.Done; ticks++)
             {
                 _m.Step(bot.Think());
                 if (bot.Leg != at) { at = bot.Leg; Debug.Log($"[Vertigo]        leg {at + 1} reached at {ticks * Dt:F1} s"); }
@@ -494,8 +602,8 @@ namespace Vertigo.EditorTools
                 }
             }
             if (!bot.Done && !fell) Debug.Log($"[Vertigo] bot stalled on {game.stages[bot.Leg].name} at {bot.Local(_m.Position)} in {_m.State}, doing: {bot.Doing}");
-            Check(bot.Done && ticks < 120 * 45, $"the bot runs the whole course in {ticks * Dt:F1} s");
-            foreach (var b in new[] { Beat.Jump, Beat.DoubleJump, Beat.SlideJump, Beat.WallJump, Beat.Dash, Beat.Slide, Beat.WallRun, Beat.Grab, Beat.Mantle, Beat.Hook, Beat.Shatter })
+            Check(bot.Done && ticks < 120 * 85, $"the bot runs the whole course in {ticks * Dt:F1} s");
+            foreach (var b in new[] { Beat.Jump, Beat.DoubleJump, Beat.SlideJump, Beat.WallJump, Beat.Dash, Beat.Slide, Beat.WallRun, Beat.Grab, Beat.Mantle, Beat.Hook, Beat.Shatter, Beat.Vault, Beat.Slam, Beat.SlamHit, Beat.SlamJump, Beat.Glide, Beat.Rail })
                 if (Count(b) == 0) Check(false, $"the course run never used {b}");
             _trace = null;
         }
@@ -528,6 +636,11 @@ namespace Vertigo.EditorTools
             InputSystem.QueueStateEvent(keys, new KeyboardState(UnityEngine.InputSystem.Key.W, UnityEngine.InputSystem.Key.LeftShift));
             for (int k = 0; k < 4; k++) yield return null;
             Check(Count(Beat.Dash) == 1, "keyboard: Shift dashes");
+            InputSystem.QueueStateEvent(keys, new KeyboardState(UnityEngine.InputSystem.Key.Space));
+            for (int k = 0; k < 24; k++) yield return null;
+            InputSystem.QueueStateEvent(keys, new KeyboardState(UnityEngine.InputSystem.Key.Q));
+            for (int k = 0; k < 4; k++) yield return null;
+            Check(Count(Beat.Slam) == 1, "keyboard: Q slams");
             InputSystem.QueueStateEvent(keys, new KeyboardState());
             game.Restart();
             _beats.Clear();
@@ -544,6 +657,10 @@ namespace Vertigo.EditorTools
             InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up }.WithButton(GamepadButton.South));
             for (int k = 0; k < 4; k++) yield return null;
             Check(Count(Beat.Jump) + Count(Beat.SlideJump) == 1, "gamepad: A jumps");
+            for (int k = 0; k < 14; k++) yield return null;
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.North));
+            for (int k = 0; k < 4; k++) yield return null;
+            Check(Count(Beat.Slam) == 1, "gamepad: Y slams");
             InputSystem.QueueStateEvent(pad, new GamepadState());
 
             // checkpoints: standing on a later pad moves the respawn there, and a fall brings the runner back to it

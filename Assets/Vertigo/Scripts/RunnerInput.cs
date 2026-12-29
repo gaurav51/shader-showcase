@@ -18,6 +18,7 @@ namespace Vertigo
             "dash" => pad ? "X" : "SHIFT",
             "slide" => pad ? "B" : "C",
             "hook" => pad ? "RT" : "E",
+            "slam" => pad ? "Y" : "Q",
             _ => action,
         };
 
@@ -42,6 +43,7 @@ namespace Vertigo
                 i.slideHeld = keys.cKey.isPressed || keys.leftCtrlKey.isPressed;
                 i.hook = keys.eKey.wasPressedThisFrame;
                 i.hookHeld = keys.eKey.isPressed;
+                i.slam = keys.qKey.wasPressedThisFrame;
                 if (keys.anyKey.wasPressedThisFrame) Pad = false;
                 if (keys.escapeKey.wasPressedThisFrame) Cursor.lockState = CursorLockMode.None;
             }
@@ -67,6 +69,7 @@ namespace Vertigo
                 i.slideHeld |= pad.buttonEast.isPressed || trigger;
                 i.hook |= pad.rightTrigger.wasPressedThisFrame;
                 i.hookHeld |= pad.rightTrigger.isPressed;
+                i.slam |= pad.buttonNorth.wasPressedThisFrame;
                 if (stick.sqrMagnitude > 0.1f || look.sqrMagnitude > 0.1f || i.jump && pad.buttonSouth.isPressed) Pad = true;
             }
 

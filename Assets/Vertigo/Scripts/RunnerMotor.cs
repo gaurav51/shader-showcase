@@ -4,17 +4,17 @@ using UnityEngine;
 
 namespace Vertigo
 {
-    public enum Move { Ground, Air, Slide, Dash, WallRun, WallSlide, Hang, Mantle, Swing }
+    public enum Move { Ground, Air, Slide, Dash, WallRun, WallSlide, Hang, Mantle, Swing, Vault, Grind, Glide, Slam }
 
     /// <summary>One-off things that happened, for effects, sound and HUD.</summary>
-    public enum Beat { Jump, DoubleJump, SlideJump, WallJump, Dash, Land, Slide, WallRun, Grab, Mantle, Hook, Unhook, Shatter, Respawn }
+    public enum Beat { Jump, DoubleJump, SlideJump, WallJump, Dash, Land, Slide, WallRun, Grab, Mantle, Hook, Unhook, Shatter, Respawn, Vault, Rail, Glide, Slam, SlamHit, SlamJump }
 
     /// <summary>What the player wants this tick. Presses are true for one tick only.</summary>
     public struct Intent
     {
         public Vector3 move;    // world space, flat, length 0..1
         public Vector3 look;    // camera forward, picks the grapple target
-        public bool jump, dash, hook;               // pressed
+        public bool jump, dash, hook, slam;         // pressed
         public bool jumpHeld, slideHeld, hookHeld;
     }
 
@@ -56,6 +56,20 @@ namespace Vertigo
         public float hookRange = 27f;
         public float swingGravity = 30f, swingPump = 11f, swingMax = 24f;
 
+        [Header("Vault")]
+        [Tooltip("Lowest and highest obstacle a run carries straight over")] public float vaultMin = 0.4f;
+        public float vaultMax = 1.3f;
+        [Header("Rail")]
+        public float railMin = 9f;
+        public float railMax = 22f, railGravity = 20f, railJump = 12.5f;
+        [Header("Glide")]
+        public float glideSpeed = 10.5f;
+        public float glideSink = 3f;
+        [Header("Slam")]
+        public float slamSpeed = 38f;
+        [Tooltip("Seconds after impact in which a jump becomes a launch")] public float slamWindow = 0.3f;
+        public float slamJumpSpeed = 19f;
+
         public RunnerInput input;
         public event Action<Beat, Vector3, float> On;
         [NonSerialized] public Func<Intent> brain;      // set by the checks to play without a human
@@ -72,6 +86,9 @@ namespace Vertigo
         public HookPoint Hook { get; private set; }     // the one being swung on
         public HookPoint Target { get; private set; }   // the one a press would catch
         public float Rope { get; private set; }
+        public RailPath Rail { get; private set; }      // the one being ground
+        public Vector3 GroundNormal => _groundNormal;
+        public bool Crouched => State == Move.Ground && _slamLeft > 0f;     // just hit the floor from a slam
         public int AirJumps { get; private set; }
         public int Dashes { get; private set; }
         public bool Low { get; private set; }           // capsule is at slide height
@@ -83,9 +100,11 @@ namespace Vertigo
 
         CharacterController _cc;
         Intent _in;
-        Vector3 _prev, _along, _dashDir, _groundNormal = Vector3.up, _from, _to, _hangAt;
+        Vector3 _prev, _along, _dashDir, _groundNormal = Vector3.up, _from, _to, _hangAt, _railOff;
         float _acc, _top, _gap, _dashEntry, _entry, _mantleTime, _ropeGoal;
-        float _jumpWant, _dashWant, _hookWant, _coyote, _wallCoyote, _airLock, _dashCool, _ledgeLock, _boostCool, _liftoff;
+        float _jumpWant, _dashWant, _hookWant, _coyote, _wallCoyote, _airLock, _dashCool, _ledgeLock, _boostCool, _liftoff, _slamLeft, _railLock, _hop;
+        float _railAt, _railSpeed, _vaultTime, _vaultUp, _vaultDown, _vaultPeak;
+        RailPath _lastRail;
         bool _cuttable, _slideWas, _dashOnGround;
         Collider _lastWall, _lastKick, _wall;
         readonly List<Vector3> _normals = new List<Vector3>();
@@ -109,7 +128,7 @@ namespace Vertigo
             if (brain == null && input != null)
             {
                 var now = input.Read();
-                now.jump |= _in.jump; now.dash |= _in.dash; now.hook |= _in.hook;   // a press waits for the next tick
+                now.jump |= _in.jump; now.dash |= _in.dash; now.hook |= _in.hook; now.slam |= _in.slam;   // a press waits for the next tick
                 _in = now;
             }
             while (_acc >= Tick)
@@ -117,7 +136,7 @@ namespace Vertigo
                 _acc -= Tick;
                 if (brain != null) _in = brain();
                 Step(_in);
-                _in.jump = _in.dash = _in.hook = false;
+                _in.jump = _in.dash = _in.hook = _in.slam = false;
             }
             RenderPosition = Vector3.Lerp(_prev, Position, _acc / Tick);
         }
@@ -131,7 +150,9 @@ namespace Vertigo
             Facing = Flat(facing).normalized;
             Velocity = Vector3.zero;
             Hook = null;
+            Rail = _lastRail = null;
             _lastWall = _lastKick = null;
+            _slamLeft = _railLock = _hop = 0f;
             _jumpWant = _dashWant = _hookWant = _coyote = _wallCoyote = _airLock = _dashCool = _ledgeLock = _boostCool = _liftoff = 0f;
             _in = default;
             _top = runSpeed;
@@ -149,15 +170,16 @@ namespace Vertigo
             _jumpWant = i.jump ? jumpBuffer : _jumpWant - dt;
             _dashWant = i.dash ? 0.12f : _dashWant - dt;
             _hookWant = i.hook ? 0.2f : _hookWant - dt;
-            _coyote -= dt; _wallCoyote -= dt; _airLock -= dt; _dashCool -= dt; _ledgeLock -= dt; _boostCool -= dt; _liftoff -= dt;
+            _coyote -= dt; _wallCoyote -= dt; _airLock -= dt; _dashCool -= dt; _ledgeLock -= dt; _boostCool -= dt; _liftoff -= dt; _slamLeft -= dt; _railLock -= dt; _hop -= dt;
             Vector3 wish = Vector3.ClampMagnitude(Flat(i.move), 1f);
             bool slidePress = i.slideHeld && !_slideWas;
             _slideWas = i.slideHeld;
 
             Target = FindHook(i.look.sqrMagnitude > 0.01f ? i.look.normalized : Facing);
-            bool busy = State == Move.Mantle || State == Move.Swing || State == Move.Dash;
+            bool busy = State == Move.Mantle || State == Move.Swing || State == Move.Dash || State == Move.Vault;
             if (_dashWant > 0f && !busy && State != Move.Hang && Dashes > 0 && _dashCool <= 0f && !(Low && !Headroom())) StartDash(wish);
             else if (_hookWant > 0f && !busy && Target != null && i.hookHeld) StartSwing();
+            else if (i.slam && (State == Move.Air || State == Move.Glide || State == Move.WallSlide || State == Move.WallRun) && !Low && !Probe(0.9f)) StartSlam();
 
             switch (State)
             {
@@ -170,6 +192,10 @@ namespace Vertigo
                 case Move.Hang: Hang(wish, slidePress); break;
                 case Move.Mantle: Mantle(wish); break;
                 case Move.Swing: Swing(i, wish); break;
+                case Move.Vault: Vault(); break;
+                case Move.Grind: Grind(wish, slidePress); break;
+                case Move.Glide: Glide(i, wish); break;
+                case Move.Slam: Slam(); break;
             }
 
             if (Low && State != Move.Slide)
@@ -186,10 +212,11 @@ namespace Vertigo
         {
             if (!Probe(0.35f)) { Enter(Move.Air); _coyote = coyoteTime; Air(i, wish); return; }
             Refill();
-            if (_jumpWant > 0f) { Jump(); Air(i, wish); return; }
+            if (_jumpWant > 0f) { if (_slamLeft > 0f) SlamJump(); else Jump(); Air(i, wish); return; }
             Vector3 flat = Flat(Velocity);
             float speed = Velocity.magnitude, push = wish.magnitude;        // along the slope, not its shadow
             if (i.slideHeld && speed > 4f) { StartSlide(); Slide(i, wish); return; }
+            if (push > 0.5f && speed > 4.5f && TryVault(flat.normalized, speed)) return;
 
             // sprint is earned: full tilt in roughly one direction builds it, anything else lets it go
             bool committed = push > 0.9f && speed > _top * 0.9f && Vector3.Dot(flat, wish) > 0.8f * speed * push;
@@ -267,20 +294,25 @@ namespace Vertigo
                 if (_coyote > 0f && !(Low && !Headroom())) Jump();
                 else if (_wallCoyote > 0f && _wall != null) { WallJump(true); }
                 // about to touch down: keep the press for a ground jump instead of spending the air jump
-                else if (AirJumps > 0 && !(Velocity.y < 0f && Probe(-Velocity.y * 0.09f))) DoubleJump(wish);
+                else if (!(Velocity.y < 0f && Probe(-Velocity.y * 0.09f)))
+                {
+                    if (AirJumps > 0) DoubleJump(wish);
+                    else if (i.jumpHeld && Velocity.y < 5f) { StartGlide(); return; }
+                }
             }
-            if (TryLedge(wish) || TryWallRun(wish) || TryWallSlide(wish)) return;
+            if (TryRail() || TryLedge(wish) || TryWallRun(wish) || TryWallSlide(wish)) return;
 
             Vector3 flat = Flat(Velocity);
             float speed = flat.magnitude;
             float control = _airLock > 0f ? Mathf.Pow(1f - _airLock / 0.5f, 2f) : 1f;
+            if (_hop > 0f) control = 0f;        // on an aimed flight to the next rail
             if (wish.sqrMagnitude > 0.01f)
                 flat = Vector3.MoveTowards(flat, wish.normalized * Mathf.Max(speed, runSpeed * wish.magnitude), airAccel * control * Tick);
             else flat = Vector3.MoveTowards(flat, Vector3.zero, 7f * control * Tick);
 
             float y = Velocity.y, g = gravity;
             if (y > 0f && _cuttable && !i.jumpHeld) g *= cutGravity;
-            else if (Mathf.Abs(y) < 2.2f && i.jumpHeld) g *= apexGravity;
+            else if (_hop <= 0f && Mathf.Abs(y) < 2.2f && i.jumpHeld) g *= apexGravity;
             else if (y < 0f) g *= fallGravity;
             y = Mathf.Max(y - g * Tick, -maxFall);
             Velocity = With(flat, y);
@@ -329,7 +361,7 @@ namespace Vertigo
         {
             AirJumps--;
             if (wish.sqrMagnitude > 0.1f) Velocity = wish.normalized * Mathf.Max(FlatSpeed, runSpeed);  // turn on a coin
-            _airLock = 0f;
+            _airLock = _hop = 0f;
             Lift(doubleJumpSpeed, Beat.DoubleJump);
         }
 
@@ -626,11 +658,205 @@ namespace Vertigo
             MoveBy(next - chest, false);
         }
 
+        // ------------------------------------------------------------------ vault
+
+        // Running into something between knee and chest: over it if it is thin, up onto it if it is not.
+        bool TryVault(Vector3 dir, float speed)
+        {
+            float r = _cc.radius;
+            if (!Physics.Raycast(Position + Vector3.up * 0.35f, dir, out var w, r + 0.25f + speed * 0.07f, Solid, NoTriggers) || Mathf.Abs(w.normal.y) > 0.2f || Vector3.Dot(dir, w.normal) > -0.7f) return false;
+            if (w.collider.TryGetComponent(out GlassGate _)) return false;
+            if (!Physics.Raycast(With(w.point + dir * 0.1f, Position.y + vaultMax + 0.2f), Vector3.down, out var top, vaultMax + 0.2f - vaultMin, Solid, NoTriggers) || top.normal.y < 0.9f || top.point.y - Position.y > vaultMax) return false;
+
+            const float thickest = 1.4f;
+            Vector3 beyond = With(w.point + dir * thickest, (w.point.y + top.point.y) * 0.5f);
+            if (!Physics.Raycast(beyond, -dir, out var back, thickest - 0.05f, Solid, NoTriggers) || back.collider != w.collider) return TryLedge(dir);
+            Vector3 to = With(back.point + dir * (r + 0.35f), Position.y);
+            if (Physics.Raycast(With(to, top.point.y + 0.3f), Vector3.down, out var floor, top.point.y - Position.y + 1.5f, Solid, NoTriggers)) to.y = floor.point.y + 0.03f;
+            _vaultPeak = top.point.y + 0.07f;
+            if (!Fits(With(Position, _vaultPeak)) || !Fits(With((w.point + back.point) * 0.5f, _vaultPeak)) || !Fits(to + Vector3.up * 0.04f)) return false;
+
+            // up before the front of the capsule reaches it, down once the back has cleared it
+            float total = Vector3.Dot(to - Position, dir);
+            _vaultUp = Mathf.Max(0.05f, (Vector3.Dot(w.point - Position, dir) - r - 0.04f) / total);
+            _vaultDown = Mathf.Min(0.95f, (Vector3.Dot(back.point - Position, dir) + r + 0.04f) / total);
+            _from = Position;
+            _to = to;
+            _entry = Mathf.Max(speed, 8f);
+            _vaultTime = total / _entry;
+            _along = dir;
+            LedgePoint = With((w.point + back.point) * 0.5f, top.point.y);
+            Enter(Move.Vault);
+            On?.Invoke(Beat.Vault, LedgePoint, speed);
+            return true;
+        }
+
+        void Vault()
+        {
+            float k = Mathf.Clamp01(StateTime / _vaultTime), down = Mathf.InverseLerp(_vaultDown, 1f, k);
+            float y = k < _vaultUp ? Mathf.Lerp(_from.y, _vaultPeak, Mathf.Sin(k / _vaultUp * Mathf.PI * 0.5f)) : Mathf.Lerp(_vaultPeak, _to.y, down * down);
+            MoveBy(With(Vector3.Lerp(_from, _to, k), y) - Position, false);
+            Velocity = _along * _entry;
+            if (k < 1f) return;
+            if (Probe(0.4f)) { _top = Mathf.Clamp(_entry, runSpeed, sprintSpeed); Enter(Move.Ground); }
+            else { Enter(Move.Air); _coyote = coyoteTime; }
+        }
+
+        // ------------------------------------------------------------------ rail
+
+        bool TryRail()
+        {
+            if (Velocity.y > 3f || Low) return false;
+            foreach (var rail in RailPath.All)
+            {
+                if (rail == _lastRail && _railLock > 0f) continue;
+                Vector3 at = rail.Nearest(Position, out float along), off = Position - at;
+                if (Flat(off).sqrMagnitude > 0.7f * 0.7f || off.y > 0.2f || off.y < -0.5f) continue;
+                rail.At(along, out Vector3 tangent);
+                Vector3 heading = FlatSpeed > 1f ? Velocity : Facing;
+                float way = Vector3.Dot(Flat(heading), tangent) < 0f ? -1f : 1f;
+                if (way > 0f ? along > rail.Length - 0.5f : along < 0.5f) continue;     // nothing left to ride
+                Rail = rail;
+                _railAt = along;
+                _railOff = off;
+                _railSpeed = way * Mathf.Clamp(Mathf.Abs(Vector3.Dot(Flat(Velocity), tangent)), railMin, railMax);
+                _along = Flat(tangent * way).normalized;
+                Refill();
+                _lastWall = _lastKick = null;
+                Enter(Move.Grind);
+                On?.Invoke(Beat.Rail, at, FlatSpeed);
+                return true;
+            }
+            return false;
+        }
+
+        void Grind(Vector3 wish, bool drop)
+        {
+            Rail.At(_railAt, out Vector3 tangent);
+            float way = Mathf.Sign(_railSpeed), speed = Mathf.Abs(_railSpeed);
+            Vector3 dir = tangent * way;
+            speed = Mathf.Clamp(speed - dir.y * railGravity * Tick, railMin, railMax);
+            _railSpeed = speed * way;
+            _railAt += _railSpeed * Tick;
+            _along = Flat(dir).normalized;
+            Velocity = dir * speed;
+            if (_jumpWant > 0f)
+            {
+                Vector3 side = Vector3.ProjectOnPlane(wish, _along);
+                Velocity = _along * Mathf.Max(FlatSpeed, railMin) + side * 7f;
+                bool aimed = side.magnitude > 0.3f && AimHop(side.normalized, out _hop);     // leaning picks the next rail
+                Lift(railJump, Beat.Jump);
+                _cuttable = !aimed;
+                return;
+            }
+            if (drop || _railAt <= 0f || _railAt >= Rail.Length) { _cuttable = false; _coyote = coyoteTime; Enter(Move.Air); return; }
+            _railOff *= Mathf.Exp(-22f * Tick);
+            Vector3 was = Position, want = Rail.At(_railAt, out _) + _railOff - was;
+            MoveBy(want, false);
+            Velocity = dir * speed;
+            if (Vector3.Dot(Position - was, dir) < speed * Tick * 0.3f) { Velocity = Vector3.zero; Enter(Move.Air); }     // something is in the way
+        }
+
+        // Sets the sideways speed that comes down on the rail being leaned towards, if there is one in reach.
+        bool AimHop(Vector3 side, out float time)
+        {
+            Vector3 p = Position;
+            float y = railJump;
+            for (time = Tick; time < 1.3f; time += Tick)      // the same arc Air will fly
+            {
+                y -= gravity * (y < 0f ? fallGravity : 1f) * Tick;
+                p += (_along * FlatAlong() + Vector3.up * y) * Tick;
+                if (y > 0f) continue;
+                foreach (var rail in RailPath.All)
+                {
+                    if (rail == Rail) continue;
+                    Vector3 to = rail.Nearest(p, out _) - p;
+                    float over = Vector3.Dot(to, side);
+                    if (Mathf.Abs(to.y) > 0.15f || over < 1f || over > 9f || Mathf.Abs(Vector3.Dot(to, _along)) > 1f) continue;
+                    Velocity = _along * FlatAlong() + side * (over / time);
+                    time += 0.1f;       // steering stays out of it until the rail is caught
+                    return true;
+                }
+            }
+            time = 0f;
+            return false;
+
+            float FlatAlong() => Vector3.Dot(Velocity, _along);
+        }
+
+        // ------------------------------------------------------------------ glide
+
+        void StartGlide()
+        {
+            _jumpWant = 0f;
+            _airLock = 0f;
+            Enter(Move.Glide);
+            On?.Invoke(Beat.Glide, Position, FlatSpeed);
+        }
+
+        void Glide(Intent i, Vector3 wish)
+        {
+            if (Velocity.y <= 0.5f && Probe(0.06f)) { Land(); return; }
+            if (!i.jumpHeld) { _cuttable = false; Enter(Move.Air); return; }
+            if (TryRail() || TryLedge(wish) || TryWallRun(wish)) return;
+            Vector3 flat = Flat(Velocity), dir = flat.magnitude > 0.5f ? flat.normalized : Facing;
+            float speed = flat.magnitude, goal = glideSpeed * (wish.sqrMagnitude > 0.01f ? 1f : 0.55f);
+            if (wish.sqrMagnitude > 0.01f) dir = Vector3.RotateTowards(dir, wish.normalized, 150f * Mathf.Deg2Rad * Tick, 0f);
+            speed = Mathf.MoveTowards(speed, goal, (speed > goal ? 6f : 16f) * Tick);
+            float up = Updraft.LiftAt(Chest), y = up > 0f ? up : -glideSink;
+            Velocity = With(dir * speed, Mathf.MoveTowards(Velocity.y, y, (up > 0f ? 45f : 60f) * Tick));
+            MoveBy(Velocity * Tick, false);
+        }
+
+        // ------------------------------------------------------------------ slam
+
+        void StartSlam()
+        {
+            Velocity = Vector3.zero;
+            _jumpWant = _wallCoyote = _coyote = 0f;
+            Enter(Move.Slam);
+            On?.Invoke(Beat.Slam, Position, 0f);
+        }
+
+        void Slam()
+        {
+            if (StateTime < 0.13f) { Velocity = Vector3.up * 2.5f; MoveBy(Velocity * Tick, false); return; }      // a beat to wind up
+            float step = slamSpeed * Tick, r = _cc.radius;
+            if (Physics.SphereCast(Position + Vector3.up * (r + 0.1f), r * 0.95f, Vector3.down, out var hit, step * 2f + 0.15f, Solid, NoTriggers) && hit.collider.TryGetComponent(out GlassGate gate))
+            {
+                gate.Shatter();
+                On?.Invoke(Beat.Shatter, hit.point, 1f);
+            }
+            if (Probe(0.06f))
+            {
+                float hitSpeed = -Velocity.y;
+                Velocity = Vector3.zero;
+                Refill();
+                _slamLeft = slamWindow;
+                _top = runSpeed;
+                Enter(Move.Ground);
+                On?.Invoke(Beat.SlamHit, Position, hitSpeed);
+                return;
+            }
+            Velocity = Vector3.down * slamSpeed;
+            Vector3 was = Position;
+            MoveBy(Velocity * Tick, false);
+            if (was.y - Position.y < step * 0.2f) { Velocity = Vector3.zero; Enter(Move.Air); }        // caught on an edge
+        }
+
+        void SlamJump()
+        {
+            _slamLeft = 0f;
+            Lift(slamJumpSpeed, Beat.SlamJump);
+        }
+
         // ------------------------------------------------------------------ helpers
 
         void Enter(Move s)
         {
             if (State == s) return;
+            if (s != Move.Air) _hop = 0f;
+            if (State == Move.Grind) { _lastRail = Rail; _railLock = 0.35f; Rail = null; }
             State = s;
             StateTime = 0f;
         }
@@ -693,10 +919,11 @@ namespace Vertigo
             Vector3 to = Facing;
             switch (State)
             {
-                case Move.WallRun: to = _along; break;
+                case Move.WallRun: case Move.Vault: case Move.Grind: to = _along; break;
                 case Move.WallSlide: case Move.Hang: case Move.Mantle: to = -WallNormal; break;
                 case Move.Dash: to = _dashDir; break;
-                case Move.Swing: case Move.Slide: if (FlatSpeed > 2f) to = Flat(Velocity).normalized; break;
+                case Move.Slam: break;
+                case Move.Swing: case Move.Slide: case Move.Glide: if (FlatSpeed > 2f) to = Flat(Velocity).normalized; break;
                 default: if (wish.sqrMagnitude > 0.02f) to = wish.normalized; else if (FlatSpeed > 3f) to = Flat(Velocity).normalized; break;
             }
             Facing = Vector3.RotateTowards(Facing, to, (State == Move.Air ? 10f : 18f) * Tick, 0f);

@@ -42,7 +42,8 @@ namespace Vertigo
             string row = b switch
             {
                 Beat.Jump => "Jump", Beat.SlideJump => "Slide", Beat.DoubleJump => "Double jump", Beat.Dash => "Dash", Beat.Slide => "Slide",
-                Beat.WallRun => "Wall run", Beat.WallJump => "Wall jump", Beat.Grab => "Ledge", Beat.Mantle => "Ledge", Beat.Hook => "Grapple", _ => null,
+                Beat.WallRun => "Wall run", Beat.WallJump => "Wall jump", Beat.Grab => "Ledge", Beat.Mantle => "Ledge", Beat.Hook => "Grapple",
+                Beat.Vault => "Vault", Beat.Rail => "Rail grind", Beat.Glide => "Glide", Beat.Slam => "Slam", Beat.SlamJump => "Slam", _ => null,
             };
             if (row == null) return;
             foreach (var r in rows) if (r.what == row) r.heat = 1f;
@@ -60,7 +61,7 @@ namespace Vertigo
                 _age = 0f;
                 title.text = game.Here.name;
                 string s = game.Here.hint;
-                foreach (var a in new[] { "jump", "dash", "slide", "hook" }) s = s.Replace("{" + a + "}", RunnerInput.Label(a, _pad));
+                foreach (var a in new[] { "jump", "dash", "slide", "hook", "slam" }) s = s.Replace("{" + a + "}", RunnerInput.Label(a, _pad));
                 hint.text = s;
             }
             _age += dt;
@@ -75,7 +76,7 @@ namespace Vertigo
             state.text = motor.State switch
             {
                 Move.Ground => motor.FlatSpeed > 10f ? "SPRINT" : motor.FlatSpeed > 0.5f ? "RUN" : "READY",
-                Move.WallRun => "WALL RUN", Move.WallSlide => "WALL SLIDE", _ => motor.State.ToString().ToUpperInvariant(),
+                Move.WallRun => "WALL RUN", Move.WallSlide => "WALL SLIDE", Move.Grind => "RAIL", _ => motor.State.ToString().ToUpperInvariant(),
             };
 
             foreach (var r in rows)

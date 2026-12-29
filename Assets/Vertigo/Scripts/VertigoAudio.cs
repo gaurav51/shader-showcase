@@ -6,11 +6,11 @@ namespace Vertigo
     public class VertigoAudio : MonoBehaviour
     {
         const int Rate = 44100;
-        static readonly int[] Pentatonic = { 0, 2, 4, 7, 9, 12, 14, 16, 19 };
+        static readonly int[] Pentatonic = { 0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28 };
 
         readonly AudioSource[] _voices = new AudioSource[14];
         AudioSource _wind, _scrape;
-        AudioClip _step, _thud, _jump, _whoosh, _hook, _glass, _bell;
+        AudioClip _step, _thud, _jump, _whoosh, _hook, _glass, _bell, _clank;
         int _next;
 
         void Awake()
@@ -32,6 +32,7 @@ namespace Vertigo
                 return (low - band) * 1.7f * Mathf.Sin(Mathf.Clamp01(t / 0.45f) * Mathf.PI);
             });
             _hook = Make("Hook", 0.5f, t => (0.4f * Mathf.Sin(tau * 880f * t + 3f * Mathf.Sin(tau * 1320f * t) * Mathf.Exp(-t * 20f)) + 0.2f * Mathf.Sin(tau * 1760f * t)) * Mathf.Exp(-t * 11f));
+            _clank = Make("Clank", 0.7f, t => 0.3f * (Mathf.Sin(tau * 410f * t) + 0.7f * Mathf.Sin(tau * 1127f * t) + 0.5f * Mathf.Sin(tau * 2290f * t)) * Mathf.Exp(-t * 8f) + Noise() * 0.4f * Mathf.Exp(-t * 60f));
             var ting = new float[18];
             for (int i = 0; i < ting.Length; i++) ting[i] = 1800f + 5200f * (float)rnd.NextDouble();
             _glass = Make("Glass", 1.1f, t =>
@@ -86,16 +87,17 @@ namespace Vertigo
         public void Land(float k) => Voice(_thud, 0.18f + 0.6f * k, 1.25f - 0.4f * k);
         public void Whoosh(float volume = 0.7f, float pitch = 1f) => Voice(_whoosh, volume, pitch);
         public void Hook() => Voice(_hook, 0.3f, 1f);
+        public void Clank() => Voice(_clank, 0.35f, Random.Range(0.95f, 1.05f));
         public void Shatter() => Voice(_glass, 0.6f, Random.Range(0.92f, 1.05f));
         public void Chime(int degree) => Voice(_bell, 0.5f, Mathf.Pow(2f, Pentatonic[Mathf.Clamp(degree, 0, Pentatonic.Length - 1)] / 12f));
 
-        public void Wind(float wind, float scrape)
+        public void Wind(float wind, float scrape, bool rail)
         {
             float k = 1f - Mathf.Exp(-Time.deltaTime * 6f);
             _wind.volume = Mathf.Lerp(_wind.volume, 0.05f + 0.5f * wind * wind, k);
             _wind.pitch = 0.8f + 0.7f * wind;
-            _scrape.volume = Mathf.Lerp(_scrape.volume, 0.28f * scrape, k * 2f);
-            _scrape.pitch = 0.7f + 0.5f * scrape;
+            _scrape.volume = Mathf.Lerp(_scrape.volume, rail ? 0.22f : 0.28f * scrape, k * 2f);
+            _scrape.pitch = rail ? 2.1f : 0.7f + 0.5f * scrape;
         }
 
         void Voice(AudioClip clip, float volume, float pitch)

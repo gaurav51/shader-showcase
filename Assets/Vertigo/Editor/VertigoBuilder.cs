@@ -221,8 +221,41 @@ namespace Vertigo.EditorTools
             Hook(s, 0f, 11f, 63f);
             end = s.Out(0f, 0f, 84f);
 
-            // 8. everything, without stopping
-            s = Begin("FLOW", "Everything at once. Do not touch the brakes.", end, -170f, 26f);
+            // 8. hurdles taken at a run, with a bar to duck in the middle
+            s = Begin("VAULT", "Run straight at the low walls, no buttons needed. Hold {slide} to get under the bar.", end, -95f, 14f);
+            s.Deck(0f, 0f, 25f, 6f, 42f);
+            foreach (float z in new[] { 11f, 18f, 25f, 40f }) s.Box(new Vector3(0f, 0.4f, z), new Vector3(5.6f, 1.1f, 0.6f), Slate, Ledge);     // 0.95 m
+            s.Box(new Vector3(0f, 2.85f, 32.5f), new Vector3(7.4f, 3.4f, 3f), Ivory);         // clearance 1.15 m
+            foreach (float x in new[] { -3.4f, 3.4f }) s.Box(new Vector3(x, 0.4f, 32.5f), new Vector3(0.6f, 1.6f, 3f), Slate);
+            end = s.Out(0f, 0f, 59f);
+
+            // 9. down through a glass floor, then off the floor below and up the far wall
+            s = Begin("SLAM", "Press {slam} in the air to slam down, even through glass. Press {jump} the moment you hit to be launched.", end, -60f, 20f);
+            s.Deck(0f, 0f, 7.5f, 7f, 8f);
+            var glass = Pane(s, 0f, -0.1f, 15.5f, 7f, 8f);
+            glass.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            foreach (float x in new[] { -4f, 4f }) s.Box(new Vector3(x, -1f, 15.5f), new Vector3(1f, 12f, 8f), Ivory);
+            s.Box(new Vector3(0f, 1.25f, 20f), new Vector3(9f, 7.5f, 1f), Ivory);
+            for (int k = 0; k < 3; k++) s.Box(new Vector3(0f, 5.4f, 13f + k * 2.6f), new Vector3(9f, 0.7f, 0.9f), Slate);
+            s.Deck(0f, -7f, 22f, 9f, 21f);
+            s.Box(new Vector3(0f, -3.2f, 35.5f), new Vector3(9f, 8.8f, 6f), Ivory, Ledge);       // 8.2 m up from the floor
+            s.Pillar(0f, -7.6f, 35.5f, 4f, 4f);
+            end = s.Out(0f, 1.23f, 42.4f);
+
+            // 10. a long way over nothing, from one column of rising air to the next
+            s = Begin("GLIDE", "After the second jump, press {jump} again and hold it to glide. Rising air carries you up.", end, -130f, 18f);
+            foreach (float z in new[] { 22f, 49f, 76f }) Rise(s, z);
+            end = s.Out(0f, 0f, 98f);
+
+            // 11. three rails, the gaps between them jumped sideways
+            s = Begin("RAIL", "Land on a rail to grind it. Steer towards the next one and press {jump} to hop across.", end, 172f, 18f);
+            Rail(s, 1, new Vector3(0f, 0.7f, 7f), new Vector3(0f, 0.2f, 14f), new Vector3(2f, -2.2f, 24f), new Vector3(3f, -3.6f, 33f), new Vector3(3f, -3.4f, 40f));
+            Rail(s, 2, new Vector3(-2.5f, -3.4f, 40f), new Vector3(-2.5f, -4.4f, 47f), new Vector3(-4f, -6.6f, 57f), new Vector3(-3.5f, -6.8f, 66f), new Vector3(-3f, -6f, 72f));
+            Rail(s, 3, new Vector3(2.5f, -6f, 71f), new Vector3(2.5f, -6.4f, 78f), new Vector3(1f, -5.2f, 88f), new Vector3(0f, -4.2f, 96f));
+            end = s.Out(0f, -5f, 107f);
+
+            // 12. everything, without stopping
+            s = Begin("FLOW", "Everything at once. Do not touch the brakes.", end, 100f, 26f);
             run = 24f; drop = 8f; pitch = Mathf.Atan2(drop, run) * Mathf.Rad2Deg; len = Mathf.Sqrt(run * run + drop * drop);
             s.Box(new Vector3(0f, -drop * 0.5f - 0.6f * Mathf.Cos(pitch * Mathf.Deg2Rad), 4f + run * 0.5f - 0.6f * Mathf.Sin(pitch * Mathf.Deg2Rad)), new Vector3(6f, 1.2f, len), Ivory, SlideFloor, pitch);
             s.Pillar(0f, -8.5f, 14f, 2.5f, 2.5f);
@@ -239,7 +272,7 @@ namespace Vertigo.EditorTools
             s.Pillar(0f, -8.8f, 130f, 5f, 5f);
             end = s.Out(0f, -1.97f, 139.5f);      // a hair higher than what it overlaps, so the tops do not flicker
 
-            s = Begin("SUMMIT", "", end, -170f, 20f, 14f);
+            s = Begin("SUMMIT", "", end, 100f, 20f, 14f);
             var beam = new GameObject("Beacon");
             beam.transform.SetParent(s.at, false);
             beam.AddComponent<MeshFilter>().sharedMesh = Save("Beam", Cross(7f, 160f));
@@ -261,13 +294,67 @@ namespace Vertigo.EditorTools
             }
         }
 
-        static void Pane(Leg s, float x, float y, float z, float w, float h)
+        static void Rise(Leg s, float z)
+        {
+            var go = new GameObject("Updraft");
+            go.transform.SetParent(s.at, false);
+            go.transform.localPosition = new Vector3(0f, -28f, z);
+            var u = go.AddComponent<Updraft>();
+            var glow = Part("Column", go.transform, Save("Updraft", Cross(u.radius * 2f, u.height + 6f)), Mat("Vertigo/Glow", "Updraft", m => { m.SetFloat("_Shape", 2f); m.SetColor("_Color", new Color(0.10f, 0.42f, 0.44f)); }));
+            glow.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            var ps = Particles("Wind", (p, main, r) =>
+            {
+                StreakSetup(p, main, r);
+                main.startLifetime = 2.6f;
+                main.startSpeed = new ParticleSystem.MinMaxCurve(13f, 18f);
+                main.startSize = 0.07f;
+                main.startColor = new Color(0.75f, 1f, 1f, 0.7f);
+                main.prewarm = true;
+                var emission = p.emission; emission.enabled = true; emission.rateOverTime = 34f;
+                var shape = p.shape;
+                shape.enabled = true;
+                shape.shapeType = ParticleSystemShapeType.Cone;
+                shape.angle = 0f;
+                shape.radius = u.radius * 0.9f;
+                shape.rotation = new Vector3(-90f, 0f, 0f);
+            });
+            ps.transform.SetParent(go.transform, false);
+        }
+
+        static void Rail(Leg s, int id, params Vector3[] knots)
+        {
+            var path = new List<Vector3>();
+            for (int i = 0; i + 1 < knots.Length; i++)      // Catmull-Rom
+            {
+                Vector3 a = knots[Mathf.Max(i - 1, 0)], b = knots[i], c = knots[i + 1], d = knots[Mathf.Min(i + 2, knots.Length - 1)];
+                int n = Mathf.CeilToInt(Vector3.Distance(b, c) / 0.5f);
+                for (int k = 0; k < n; k++)
+                {
+                    float t = k / (float)n;
+                    path.Add(0.5f * (2f * b + (c - a) * t + (2f * a - 5f * b + 4f * c - d) * (t * t) + (3f * b - a - 3f * c + d) * (t * t * t)));
+                }
+            }
+            path.Add(knots[^1]);
+            var line = path.ToArray();
+            var under = line.Select(p => p + Vector3.down * 0.07f).ToArray();       // feet ride on top of the tube
+            var rail = Part("Rail", s.at, Save("Rail" + id, Tube(under, 0.07f, 10)), Paint("Rail", new Color(0.92f, 0.30f, 0.14f), new Color(0.9f, 0.20f, 0.06f), 0.8f));
+            rail.gameObject.AddComponent<RailPath>().points = line;
+            for (int i = 6; i < line.Length; i += 14)       // posts are only for show, nothing to snag on
+            {
+                Vector3 p = under[i];
+                float bottom = -70f - s.at.position.y;
+                s.Box(new Vector3(p.x, (p.y - 0.05f + bottom) * 0.5f, p.z), new Vector3(0.22f, p.y - 0.05f - bottom, 0.22f), Slate, solid: false);
+            }
+        }
+
+        static GameObject Pane(Leg s, float x, float y, float z, float w, float h)
         {
             var go = Quad("Pane", s.at, Mat("Vertigo/Glass", "Glass"));
             go.transform.localPosition = new Vector3(x, y, z);
             go.transform.localScale = new Vector3(w, h, 1f);
             go.AddComponent<BoxCollider>().size = new Vector3(1f, 1f, 0.2f);
             go.AddComponent<GlassGate>();
+            return go;
         }
 
         static void Hook(Leg s, float x, float y, float z)
@@ -340,48 +427,97 @@ namespace Vertigo.EditorTools
             var go = new GameObject("Runner Body");
             var a = go.AddComponent<RunnerAvatar>();
             a.motor = motor;
-            Material suit = Paint("Suit", new Color(0.085f, 0.10f, 0.19f), Color.black, 0.7f), jacket = Paint("Jacket", new Color(0.16f, 0.20f, 0.36f), Color.black, 0.7f),
-                coral = Paint("Coral", new Color(0.92f, 0.20f, 0.09f), new Color(0.16f, 0.03f, 0.01f), 0.5f), pale = Paint("Pale", new Color(0.86f, 0.84f, 0.82f), Color.black, 0.5f),
-                visor = Paint("Visor", new Color(0.05f, 0.30f, 0.32f), new Color(0.25f, 2.1f, 2.0f), 1f);
 
-            Vector2[] P(params float[] v) { var p = new Vector2[v.Length / 2]; for (int i = 0; i < p.Length; i++) p[i] = new Vector2(v[i * 2], v[i * 2 + 1]); return p; }     // radius, height
-            Transform Limb(string name, float r0, float r1, float len, Material m) => Part(name, go.transform, Save(name, Lathe(Capsule(r0, r1, len), 16, true)), m);
-
-            var parts = new List<Transform>();
-            parts.Add(Part("Hips", go.transform, Save("Hips", Lathe(P(0f, -0.13f, 0.07f, -0.125f, 0.125f, -0.07f, 0.142f, 0f, 0.125f, 0.08f, 0.115f, 0.13f, 0f, 0.14f), 20, false, 1.12f, 0.86f)), suit));
-            Part("Belt", parts[0], Save("Belt", Lathe(P(0.118f, 0.075f, 0.136f, 0.08f, 0.138f, 0.10f, 0.134f, 0.125f, 0.112f, 0.13f), 20, false, 1.12f, 0.88f)), coral);
-            parts.Add(Part("Torso", go.transform, Save("Torso", Lathe(P(0f, 0.08f, 0.112f, 0.10f, 0.122f, 0.18f, 0.152f, 0.30f, 0.172f, 0.40f, 0.160f, 0.48f, 0.105f, 0.535f, 0.062f, 0.56f, 0.055f, 0.62f, 0f, 0.62f), 24, false, 1.2f, 0.78f)), jacket));
-            Part("Chest", parts[1], Save("Chest", Lathe(P(0.1755f, 0.385f, 0.1790f, 0.39f, 0.1795f, 0.41f, 0.1765f, 0.43f, 0.1720f, 0.432f), 24, false, 1.2f, 0.79f)), pale);
-            var pack = Part("Pack", parts[1], Save("Pack", Lathe(Ball(0.10f, 0.15f), 18, false, 1.15f, 0.55f)), suit);
-            pack.localPosition = new Vector3(0f, 0.33f, -0.135f);
-            parts.Add(Part("Head", go.transform, Save("Head", Lathe(Ball(0.125f, 0.15f, 0.15f), 24, false, 1f, 1.12f)), pale));
-            Part("Visor", parts[2], Save("Visor", Lathe(Ball(0.117f, 0.062f), 24, false, 1f, 1.02f)), visor).localPosition = new Vector3(0f, 0.155f, 0.042f);
-            foreach (string side in new[] { "L", "R" })
+            string path = Root + "/Models/Runner.fbx";
+            var importer = (ModelImporter)AssetImporter.GetAtPath(path);
+            if (importer.materialImportMode != ModelImporterMaterialImportMode.None)
             {
-                parts.Add(Limb("Thigh" + side, 0.088f, 0.062f, RunnerAvatar.Thigh, suit));
-                parts.Add(Limb("Shin" + side, 0.064f, 0.040f, RunnerAvatar.Shin, suit));
-                var foot = Part("Foot" + side, go.transform, Save("Foot", Shoe()), coral);
-                parts.Add(foot);
-                parts.Add(Limb("UpperArm" + side, 0.062f, 0.046f, RunnerAvatar.UpperArm, jacket));
-                parts.Add(Limb("Forearm" + side, 0.046f, 0.036f, RunnerAvatar.Forearm, suit));
-                parts.Add(Part("Hand" + side, go.transform, Save("Hand", Lathe(Ball(0.046f, 0.062f, 0.02f), 14, true)), coral));
+                importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                importer.SaveAndReimport();
             }
-            a.parts = parts.ToArray();
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path), go.transform);
+            model.name = "Model";
+            a.model = model.GetComponent<Animator>();
+            a.model.applyRootMotion = false;
+            var skin = model.GetComponentInChildren<SkinnedMeshRenderer>();
+            skin.sharedMesh = Save("RunnerSkin", Painted(skin));
+            skin.sharedMaterial = Mat("Vertigo/Suit", "Outfit");
+            skin.updateWhenOffscreen = true;
+
+            Material suit = Paint("Pack", new Color(0.085f, 0.10f, 0.19f), Color.black, 0.7f), pale = Paint("Pale", new Color(0.86f, 0.84f, 0.82f), Color.black, 0.5f);
             var cloth = Paint("Scarf", new Color(0.95f, 0.19f, 0.08f), new Color(0.20f, 0.03f, 0.01f), 0.2f, CullMode.Off);
+
+            Transform On(HumanBodyBones bone, string name, Vector3 at, Mesh mesh, Material m)     // at is in the T pose, model space
+            {
+                var part = Part(name, model.transform, Save(name, mesh), m);
+                part.localPosition = at;
+                part.SetParent(a.model.GetBoneTransform(bone), true);
+                return part;
+            }
+            Vector2[] P(params float[] v) { var p = new Vector2[v.Length / 2]; for (int i = 0; i < p.Length; i++) p[i] = new Vector2(v[i * 2], v[i * 2 + 1]); return p; }     // radius, height
+            On(HumanBodyBones.UpperChest, "Pack", new Vector3(0f, 1.30f, -0.155f), Lathe(Ball(0.115f, 0.17f), 20, false, 1.15f, 0.55f), suit);
+            On(HumanBodyBones.UpperChest, "Pack Light", new Vector3(0f, 1.38f, -0.215f), Lathe(Ball(0.05f, 0.012f), 14, false, 1f, 0.4f), Paint("Pack Light", new Color(0.05f, 0.3f, 0.32f), new Color(0.25f, 2.1f, 2f), 1f));
+            On(HumanBodyBones.Neck, "Scarf Wrap", new Vector3(0f, 1.475f, -0.012f), Lathe(P(0.060f, -0.045f, 0.098f, -0.04f, 0.112f, -0.012f, 0.100f, 0.014f, 0.106f, 0.034f, 0.088f, 0.058f, 0.056f, 0.056f), 24, false, 1.05f, 1f), cloth);
+
+            a.canopy = Part("Glider", go.transform, Save("Glider", Canopy()), Paint("Canopy", new Color(0.95f, 0.24f, 0.10f), new Color(0.12f, 0.02f, 0.01f), 0.4f, CullMode.Off));
+            Part("Glider Lines", a.canopy, Save("Glider Lines", CanopyLines()), pale);
+            a.canopy.gameObject.SetActive(false);
+
             a.scarf = new[] { Line("Scarf A", go.transform, 0.13f, 0.08f, cloth), Line("Scarf B", go.transform, 0.11f, 0.05f, cloth) };
             foreach (var l in a.scarf) { l.shadowCastingMode = ShadowCastingMode.On; l.generateLightingData = true; l.numCornerVertices = 2; }
             return a;
+        }
+
+        // The skin with every vertex's T pose position in a second UV set, for the suit shader to paint by.
+        static Mesh Painted(SkinnedMeshRenderer skin)
+        {
+            var mesh = Object.Instantiate(skin.sharedMesh);
+            Matrix4x4 toRoot = skin.transform.root.worldToLocalMatrix * skin.bones[0].localToWorldMatrix * mesh.bindposes[0];
+            mesh.SetUVs(1, mesh.vertices.Select(v => toRoot.MultiplyPoint3x4(v)).ToList());
+            return mesh;
+        }
+
+        const float CanopySpan = 1.45f, CanopyRise = 1.35f;
+        static Vector3 CanopyAt(float x, float z) =>       // x and z in -1..1; the fists are at the origin
+            new Vector3(Mathf.Sin(x * 1.15f) / Mathf.Sin(1.15f) * CanopySpan, CanopyRise - 0.62f * x * x - 0.10f * z * z - 0.05f * Mathf.Abs(Mathf.Sin(x * Mathf.PI * 3f)), z * 0.52f * (1f - 0.35f * x * x) + 0.05f);
+
+        static Mesh Canopy()
+        {
+            const int nx = 36, nz = 8;
+            var pos = new List<Vector3>(); var tri = new List<int>();
+            for (int j = 0; j <= nz; j++)
+                for (int i = 0; i <= nx; i++) pos.Add(CanopyAt(i * 2f / nx - 1f, j * 2f / nz - 1f));
+            for (int j = 0; j < nz; j++)
+                for (int i = 0; i < nx; i++) { int k = j * (nx + 1) + i; tri.AddRange(new[] { k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2 }); }
+            var m = new Mesh();
+            m.SetVertices(pos); m.SetTriangles(tri, 0);
+            m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
+
+        static Mesh CanopyLines()
+        {
+            var parts = new List<CombineInstance>();
+            foreach (float side in new[] { -1f, 1f })
+                foreach (float x in new[] { 0.36f, 0.7f, 1f })
+                    foreach (float z in new[] { -0.9f, 0.9f })
+                    {
+                        Vector3 from = new Vector3(side * 0.27f, 0f, 0f), to = CanopyAt(side * x, z);
+                        parts.Add(new CombineInstance { mesh = Tube(new[] { from, to }, 0.006f, 5), transform = Matrix4x4.identity });
+                    }
+            var m = new Mesh();
+            m.CombineMeshes(parts.ToArray());
+            return m;
         }
 
         static TrailRenderer[] Trails(RunnerAvatar avatar)
         {
             var mat = LineMat("Trail", new Color(2.6f, 0.8f, 0.4f));
             var list = new List<TrailRenderer>();
-            foreach (var (k, y, z, w) in new[] { (1, 0.30f, -0.1f, 0.42f), (5, 0f, -0.05f, 0.12f), (11, 0f, -0.05f, 0.12f), (8, 0f, 0f, 0.09f), (14, 0f, 0f, 0.09f) })
+            foreach (var (bone, w) in new[] { (HumanBodyBones.UpperChest, 0.42f), (HumanBodyBones.LeftFoot, 0.12f), (HumanBodyBones.RightFoot, 0.12f), (HumanBodyBones.LeftHand, 0.09f), (HumanBodyBones.RightHand, 0.09f) })
             {
                 var go = new GameObject("Trail");
-                go.transform.SetParent(avatar.parts[k], false);
-                go.transform.localPosition = new Vector3(0f, y, z);
+                go.transform.SetParent(avatar.model.GetBoneTransform(bone), false);
                 var t = go.AddComponent<TrailRenderer>();
                 t.sharedMaterial = mat;
                 t.time = 0.28f;
@@ -451,15 +587,6 @@ namespace Vertigo.EditorTools
         static Vector2[] Ball(float r, float h, float lift = 0f) =>
             Enumerable.Range(0, 13).Select(i => { float a = Mathf.PI * i / 12f; return new Vector2(Mathf.Sin(a) * r, lift - Mathf.Cos(a) * h); }).ToArray();
 
-        static Vector2[] Capsule(float r0, float r1, float len)
-        {
-            var p = new List<Vector2>();
-            for (int i = 0; i <= 6; i++) { float a = Mathf.PI * 0.5f * i / 6f; p.Add(new Vector2(Mathf.Sin(a) * r0, -Mathf.Cos(a) * r0)); }
-            p.Add(new Vector2(Mathf.Lerp(r0, r1, 0.35f) * 1.06f, len * 0.35f));     // a hint of muscle
-            for (int i = 0; i <= 6; i++) { float a = Mathf.PI * 0.5f * i / 6f; p.Add(new Vector2(Mathf.Cos(a) * r1, len + Mathf.Sin(a) * r1)); }
-            return p.ToArray();
-        }
-
         // Spin a (radius, height) profile. Along +y, or along +z for bones.
         static Mesh Lathe(Vector2[] profile, int around, bool alongZ, float wide = 1f, float deep = 1f)
         {
@@ -498,17 +625,27 @@ namespace Vertigo.EditorTools
             return m;
         }
 
-        static Mesh Shoe()
+        static Mesh Tube(Vector3[] path, float radius, int around)
         {
-            var m = Lathe(Ball(0.06f, 0.145f, 0.075f), 16, true, 1f, 0.85f);
-            var v = m.vertices;
-            for (int i = 0; i < v.Length; i++)
+            var pos = new List<Vector3>(); var normal = new List<Vector3>(); var tri = new List<int>();
+            for (int j = 0; j < path.Length; j++)
             {
-                v[i].y = Mathf.Max(v[i].y * (v[i].y > 0f ? 1.25f - v[i].z * 2.2f : 1f), -0.045f) - 0.02f;    // flat sole, low toe
-                v[i].x *= 0.85f + v[i].z * 1.4f;
+                Vector3 dir = (path[Mathf.Min(j + 1, path.Length - 1)] - path[Mathf.Max(j - 1, 0)]).normalized;
+                Vector3 side = Vector3.Cross(Mathf.Abs(dir.y) > 0.9f ? Vector3.forward : Vector3.up, dir).normalized, up = Vector3.Cross(dir, side);
+                for (int i = 0; i <= around; i++)
+                {
+                    float a = Mathf.PI * 2f * i / around;
+                    Vector3 n = side * Mathf.Cos(a) + up * Mathf.Sin(a);
+                    pos.Add(path[j] + n * radius);
+                    normal.Add(n);
+                    if (j == 0 || i == around) continue;
+                    int k = j * (around + 1) + i, b = k - around - 1;
+                    tri.AddRange(new[] { b, b + 1, k, b + 1, k + 1, k });
+                }
             }
-            m.vertices = v;
-            m.RecalculateNormals();
+            var m = new Mesh();
+            m.SetVertices(pos); m.SetNormals(normal); m.SetTriangles(tri, 0);
+            m.RecalculateBounds();
             return m;
         }
 
@@ -820,7 +957,7 @@ namespace Vertigo.EditorTools
             hud.bar = fill.rectTransform;
             hud.bar.anchorMin = hud.bar.offsetMin = hud.bar.offsetMax = Vector2.zero;
 
-            var list = new (string action, string what)[] { ("move", "Run"), ("jump", "Jump"), ("jump", "Double jump"), ("dash", "Dash"), ("slide", "Slide"), ("move", "Wall run"), ("jump", "Wall jump"), ("move", "Ledge"), ("hook", "Grapple") };
+            var list = new (string action, string what)[] { ("move", "Run"), ("jump", "Jump"), ("jump", "Double jump"), ("dash", "Dash"), ("slide", "Slide"), ("move", "Wall run"), ("jump", "Wall jump"), ("move", "Ledge"), ("hook", "Grapple"), ("move", "Vault"), ("slam", "Slam"), ("jump", "Glide"), ("move", "Rail grind") };
             const float row = 36f, width = 330f;
             var box = Panel(top, "Controls", br, new Vector2(-64f, 60f), new Vector2(width, list.Length * row + 60f), shade).transform;
             hud.rows = list.Select((l, i) =>

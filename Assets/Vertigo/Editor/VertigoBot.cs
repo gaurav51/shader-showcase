@@ -39,7 +39,7 @@ namespace Vertigo.EditorTools
 
         public Intent Think()
         {
-            _i.jump = _i.dash = _i.hook = false;
+            _i.jump = _i.dash = _i.hook = _i.slam = false;
             if (_hold > 0f && (_hold -= RunnerMotor.Tick) <= 0f) _i.jumpHeld = false;
             while (_stack.Count > 0)
             {
@@ -68,6 +68,7 @@ namespace Vertigo.EditorTools
         IEnumerator Wait(float seconds) { for (float t = 0f; t < seconds; t += RunnerMotor.Tick) yield return null; }
         IEnumerator Jump(float hold = 0.5f) { _i.jump = _i.jumpHeld = true; _hold = hold; yield return null; }
         IEnumerator Dash() { _i.dash = true; yield return null; }
+        IEnumerator Slam() { _i.slam = true; yield return null; }
         IEnumerator Land(float x, float z) => Until($"land by {x},{z}", () => _m.State == Move.Ground, () => Toward(x, z + 3f));
         IEnumerator Fall(float vy, float x, float z) => Until($"fall to {vy}", () => _m.State != Move.Air || _m.Velocity.y < vy, () => Toward(x, z));
         float _hold;
@@ -169,7 +170,64 @@ namespace Vertigo.EditorTools
             for (int k = 0; k < 3; k++) yield return SwingFrom(17f + 23f * k);
             yield return Next();
 
-            // 8 FLOW
+            // 8 VAULT
+            yield return LineUp();
+            yield return RunTo(0f, 28.5f);
+            _i.slideHeld = true;
+            yield return Until("duck", () => At.z > 34.8f, () => Toward(0f, At.z + 6f));
+            _i.slideHeld = false;
+            yield return RunTo(0f, 45.3f);
+            yield return Jump();
+            yield return Next();
+
+            // 9 SLAM
+            yield return LineUp();
+            yield return RunTo(0f, 10.6f);
+            yield return Jump(0.2f);
+            yield return Until("over the glass", () => At.z > 14.5f, () => Toward(0f, 15.5f));
+            yield return Slam();
+            yield return Until("through it", () => _m.State == Move.Ground && At.y < -6f, () => Toward(0f, 20f), 3f);
+            yield return RunTo(0f, 28f);
+            yield return Jump(0.2f);
+            yield return Wait(0.25f);
+            yield return Slam();
+            yield return Until("hit", () => _m.State == Move.Ground, () => Steer(Vector3.forward), 2f);
+            yield return Jump();
+            yield return Wait(0.1f);
+            yield return Fall(1f, 0f, 60f);
+            yield return Jump();
+            yield return Until("pull up", () => _m.State == Move.Ground && At.y > 1f, () => Steer(Vector3.forward), 3f);
+            yield return Next();
+
+            // 10 GLIDE
+            yield return LineUp();
+            yield return RunTo(0f, 3.3f);
+            yield return Jump();
+            yield return Wait(0.1f);
+            yield return Fall(1f, 0f, 60f);
+            yield return Jump();
+            yield return Wait(0.1f);
+            yield return Fall(0f, 0f, 60f);
+            yield return Jump(60f);
+            yield return Until("glide", () => At.z > 95f || _m.State != Move.Glide && _m.StateTime > 0.2f, () => Toward(0f, At.z + 8f), 14f);
+            _i.jumpHeld = false;
+            _hold = 0f;
+            yield return Next();
+
+            // 11 RAIL
+            yield return LineUp();
+            yield return RunTo(0f, 3.3f);
+            yield return Jump(0.1f);
+            yield return Until("catch the first rail", () => _m.State == Move.Grind, () => Toward(0f, At.z + 5f), 1.5f);
+            yield return Until("ride it", () => At.z > 36f || _m.State != Move.Grind, () => Steer(Vector3.forward));
+            yield return Hop(-2.7f);
+            yield return Until("ride the second", () => At.z > 67f || _m.State != Move.Grind, () => Steer(Vector3.forward));
+            yield return Hop(2.4f);
+            yield return Until("ride the third", () => At.z > 95f || _m.State != Move.Grind, () => Steer(Vector3.forward));
+            yield return Jump();
+            yield return Next();
+
+            // 12 FLOW
             yield return LineUp();
             yield return RunTo(0f, 4.5f);
             _i.slideHeld = true;
@@ -192,6 +250,13 @@ namespace Vertigo.EditorTools
             yield return Until("the last ledge", () => _m.State == Move.Ground && At.y > -2.5f, () => Steer(new Vector3(-At.x * 0.2f, 0f, 1f)), 4f);
             yield return Next();
             _i = default;
+        }
+
+        IEnumerator Hop(float x)
+        {
+            Steer(new Vector3(x - At.x, 0f, 2f));
+            yield return Jump();
+            yield return Until("hop across", () => _m.State == Move.Grind && _m.StateTime < 0.1f, () => Toward(x, At.z + 4f), 1.6f);
         }
 
         IEnumerator SwingFrom(float z, float past = 6f)
