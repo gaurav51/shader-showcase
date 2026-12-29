@@ -504,7 +504,7 @@ namespace Vertigo.EditorTools
             Part("Glider Lines", a.canopy, Save("Glider Lines", CanopyLines()), pale);
             a.canopy.gameObject.SetActive(false);
 
-            a.scarf = new[] { Line("Scarf A", go.transform, 0.13f, 0.08f, cloth), Line("Scarf B", go.transform, 0.11f, 0.05f, cloth) };
+            a.scarf = new[] { Line("Scarf A", go.transform, 1f, 1f, cloth), Line("Scarf B", go.transform, 0.11f, 0.05f, cloth) };
             foreach (var l in a.scarf) { l.shadowCastingMode = ShadowCastingMode.On; l.generateLightingData = true; l.numCornerVertices = 2; }
             return a;
         }
