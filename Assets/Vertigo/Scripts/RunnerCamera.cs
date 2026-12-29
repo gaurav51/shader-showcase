@@ -70,17 +70,17 @@ namespace Vertigo
                 Yaw = Mathf.LerpAngle(Yaw, want, Ease(rate));
                 float tilt = Mathf.Clamp(13f - v.y * 0.7f, 4f, 30f);
                 if (s == Move.Swing) tilt = 4f;
-                if (s == Move.Glide) tilt = 15f;
+                if (s == Move.Glide || s == Move.Bar) tilt = 13f;
                 _pitch = Mathf.Lerp(_pitch, tilt, Ease(1.4f));
             }
 
             Vector3 at = motor.RenderPosition + Vector3.up * (motor.Low ? 1.1f : 1.55f) + flat * 0.05f;
-            float climb = s == Move.Slam ? 40f : s == Move.Air || s == Move.Dash ? (v.y < -14f ? 16f : 6.5f) : 11f;    // hops do not bounce the view
-            _side = Vector3.Lerp(_side, s == Move.WallRun ? motor.WallNormal * 1.2f : Vector3.zero, Ease(4f));      // step out from a wall so it does not fill the view
+            float climb = s == Move.Slam ? 40f : s == Move.Bar ? 4f : s == Move.Air || s == Move.Dash ? (v.y < -14f ? 16f : 6.5f) : 11f;    // hops do not bounce the view
+            _side = Vector3.Lerp(_side, s == Move.WallRun ? motor.WallNormal * 1.2f : s == Move.Zip ? Vector3.Cross(Vector3.up, motor.Facing) * 1.7f : Vector3.zero, Ease(4f));      // step out from a wall or a line so it does not fill the view
             at += _side;
             _focus = new Vector3(Mathf.Lerp(_focus.x, at.x, Ease(20f)), Mathf.Lerp(_focus.y, at.y, Ease(climb)), Mathf.Lerp(_focus.z, at.z, Ease(20f)));
 
-            _swing = Mathf.Lerp(_swing, s == Move.Swing ? 1f : s == Move.Glide ? 0.7f : s == Move.Grind ? 0.35f : 0f, Ease(3f));
+            _swing = Mathf.Lerp(_swing, s == Move.Swing ? 1f : s == Move.Glide ? 0.7f : s == Move.Grind || s == Move.Zip || s == Move.Bar ? 0.4f : 0f, Ease(3f));
             float wantDist = distance + 1.3f * _fast + 2.6f * _swing;
             Quaternion look = Quaternion.Euler(_pitch, Yaw, 0f);
             Vector3 back = look * Vector3.back;

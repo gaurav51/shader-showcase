@@ -165,8 +165,8 @@ namespace Vertigo.EditorTools
             // 1. gaps that grow until one jump is not enough
             var s = Begin("JUMP", "{jump} to jump, hold it to go higher. Press it again in the air for a second jump.", Vector3.zero, 0f, 14f);
             s.Deck(0f, 0f, 12.5f, 5f, 7f);
-            s.Deck(0f, 1.8f, 23f, 5f, 5f);
-            var end = s.Out(0f, 1.8f, 43.5f);
+            s.Deck(0f, 1.2f, 23f, 5f, 5f);
+            var end = s.Out(0f, 1.2f, 43.5f);
 
             // 2. down a ramp and under a block too wide and tall to go over
             s = Begin("SLIDE", "Hold {slide} while running. Slopes add speed, and {jump} out of a slide flies far.", end, 48f, 19f);
@@ -254,8 +254,33 @@ namespace Vertigo.EditorTools
             Rail(s, 3, new Vector3(2.5f, -6f, 71f), new Vector3(2.5f, -6.4f, 78f), new Vector3(1f, -5.2f, 88f), new Vector3(0f, -4.2f, 96f));
             end = s.Out(0f, -5f, 107f);
 
-            // 12. everything, without stopping
-            s = Begin("FLOW", "Everything at once. Do not touch the brakes.", end, 100f, 26f);
+            // 12. two long drops, too far to land on your feet
+            s = Begin("ROLL", "Hold {slide} as you land to roll out of a long fall. Land on your feet and it will hurt.", end, 100f, 26f);
+            s.Deck(0f, -9f, 17f, 7f, 22f);
+            s.Deck(0f, -17f, 43f, 7f, 22f);
+            end = s.Out(0f, -17f, 65f);
+
+            // 13. a wall higher than two jumps, with a lip and no room to stand on most of it
+            s = Begin("CLIMB", "Run up a wall by jumping straight at it. Hang from the edge and steer sideways to where you can climb.", end, 140f, 14f);
+            s.Box(new Vector3(0f, 2.9f, 9f), new Vector3(9f, 7f, 6f), Ivory, Ledge);
+            s.Pillar(0f, -0.6f, 9f, 4f, 4f);
+            s.Box(new Vector3(-1.5f, 8.4f, 9.175f), new Vector3(6f, 4f, 5.65f), Slate);     // leaves a 0.35 m lip
+            end = s.Out(0f, 6.4f, 20.5f);
+
+            // 14. bars over nothing
+            s = Begin("BARS", "Jump to catch a bar. Steer forward to build the swing, {jump} on the way up to let go.", end, 90f, 16f);
+            foreach (float z in new[] { 7f, 12.5f, 18f }) Bar(s, 3.7f, z);
+            end = s.Out(0f, 0f, 30.5f);
+
+            // 15. one long line down
+            s = Begin("ZIPLINE", "Jump to the line and hang on. {jump} or {slide} lets go.", end, 130f, 26f);
+            Rail(s, 4, true, new Vector3(0f, 3.8f, 5f), new Vector3(0f, 0.8f, 20f), new Vector3(0f, -3.8f, 38f), new Vector3(0f, -7.2f, 54f), new Vector3(0f, -9.4f, 68f));
+            foreach (var (y, z) in new[] { (3.8f, 5f), (-9.4f, 68f) })
+                foreach (float x in new[] { -1.6f, 1.6f }) Post(s, x, y + 0.6f, z, 0.24f);
+            end = s.Out(0f, -12.2f, 74f);
+
+            // 16. everything, without stopping
+            s = Begin("FLOW", "Everything at once. Do not touch the brakes.", end, 80f, 26f);
             run = 24f; drop = 8f; pitch = Mathf.Atan2(drop, run) * Mathf.Rad2Deg; len = Mathf.Sqrt(run * run + drop * drop);
             s.Box(new Vector3(0f, -drop * 0.5f - 0.6f * Mathf.Cos(pitch * Mathf.Deg2Rad), 4f + run * 0.5f - 0.6f * Mathf.Sin(pitch * Mathf.Deg2Rad)), new Vector3(6f, 1.2f, len), Ivory, SlideFloor, pitch);
             s.Pillar(0f, -8.5f, 14f, 2.5f, 2.5f);
@@ -272,7 +297,7 @@ namespace Vertigo.EditorTools
             s.Pillar(0f, -8.8f, 130f, 5f, 5f);
             end = s.Out(0f, -1.97f, 139.5f);      // a hair higher than what it overlaps, so the tops do not flicker
 
-            s = Begin("SUMMIT", "", end, 100f, 20f, 14f);
+            s = Begin("SUMMIT", "", end, 80f, 20f, 14f);
             var beam = new GameObject("Beacon");
             beam.transform.SetParent(s.at, false);
             beam.AddComponent<MeshFilter>().sharedMesh = Save("Beam", Cross(7f, 160f));
@@ -321,7 +346,24 @@ namespace Vertigo.EditorTools
             ps.transform.SetParent(go.transform, false);
         }
 
-        static void Rail(Leg s, int id, params Vector3[] knots)
+        // Only for show, nothing to snag on.
+        static void Post(Leg s, float x, float top, float z, float w)
+        {
+            float bottom = -70f - s.at.position.y;
+            s.Box(new Vector3(x, (top + bottom) * 0.5f, z), new Vector3(w, top - bottom, w), Slate, solid: false);
+        }
+
+        static void Bar(Leg s, float y, float z)
+        {
+            var bar = Part("Swing Bar", s.at, Save("Bar", Tube(new[] { Vector3.left * 1.9f, Vector3.right * 1.9f }, 0.035f, 10)), Paint("Rail", new Color(0.92f, 0.30f, 0.14f), new Color(0.9f, 0.20f, 0.06f), 0.8f));
+            bar.localPosition = new Vector3(0f, y, z);
+            bar.gameObject.AddComponent<SwingBar>();
+            foreach (float x in new[] { -1.9f, 1.9f }) Post(s, x, y + 0.2f, z, 0.2f);
+        }
+
+        static void Rail(Leg s, int id, params Vector3[] knots) => Rail(s, id, false, knots);
+
+        static void Rail(Leg s, int id, bool hang, params Vector3[] knots)
         {
             var path = new List<Vector3>();
             for (int i = 0; i + 1 < knots.Length; i++)      // Catmull-Rom
@@ -336,15 +378,12 @@ namespace Vertigo.EditorTools
             }
             path.Add(knots[^1]);
             var line = path.ToArray();
-            var under = line.Select(p => p + Vector3.down * 0.07f).ToArray();       // feet ride on top of the tube
-            var rail = Part("Rail", s.at, Save("Rail" + id, Tube(under, 0.07f, 10)), Paint("Rail", new Color(0.92f, 0.30f, 0.14f), new Color(0.9f, 0.20f, 0.06f), 0.8f));
-            rail.gameObject.AddComponent<RailPath>().points = line;
-            for (int i = 6; i < line.Length; i += 14)       // posts are only for show, nothing to snag on
-            {
-                Vector3 p = under[i];
-                float bottom = -70f - s.at.position.y;
-                s.Box(new Vector3(p.x, (p.y - 0.05f + bottom) * 0.5f, p.z), new Vector3(0.22f, p.y - 0.05f - bottom, 0.22f), Slate, solid: false);
-            }
+            float thick = hang ? 0.028f : 0.07f;
+            var under = line.Select(p => p + Vector3.down * (hang ? 0f : thick)).ToArray();       // feet ride on top of the tube
+            var rail = Part(hang ? "Zipline" : "Rail", s.at, Save("Rail" + id, Tube(under, thick, 10)), Paint("Rail", new Color(0.92f, 0.30f, 0.14f), new Color(0.9f, 0.20f, 0.06f), 0.8f));
+            var ride = rail.gameObject.AddComponent<RailPath>();
+            ride.points = line; ride.hang = hang;
+            for (int i = 6; i < line.Length && !hang; i += 14) Post(s, under[i].x, under[i].y - 0.05f, under[i].z, 0.22f);
         }
 
         static GameObject Pane(Leg s, float x, float y, float z, float w, float h)
@@ -439,6 +478,8 @@ namespace Vertigo.EditorTools
             model.name = "Model";
             a.model = model.GetComponent<Animator>();
             a.model.applyRootMotion = false;
+            a.model.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            a.model.runtimeAnimatorController = VertigoMotion.Build(AssetDatabase.LoadAssetAtPath<GameObject>(path), out a.gaits);
             var skin = model.GetComponentInChildren<SkinnedMeshRenderer>();
             skin.sharedMesh = Save("RunnerSkin", Painted(skin));
             skin.sharedMaterial = Mat("Vertigo/Suit", "Outfit");
@@ -957,8 +998,8 @@ namespace Vertigo.EditorTools
             hud.bar = fill.rectTransform;
             hud.bar.anchorMin = hud.bar.offsetMin = hud.bar.offsetMax = Vector2.zero;
 
-            var list = new (string action, string what)[] { ("move", "Run"), ("jump", "Jump"), ("jump", "Double jump"), ("dash", "Dash"), ("slide", "Slide"), ("move", "Wall run"), ("jump", "Wall jump"), ("move", "Ledge"), ("hook", "Grapple"), ("move", "Vault"), ("slam", "Slam"), ("jump", "Glide"), ("move", "Rail grind") };
-            const float row = 36f, width = 330f;
+            var list = new (string action, string what)[] { ("move", "Run"), ("jump", "Jump"), ("jump", "Double jump"), ("dash", "Dash"), ("slide", "Slide"), ("move", "Wall run"), ("jump", "Wall jump"), ("move", "Ledge"), ("hook", "Grapple"), ("move", "Vault"), ("slam", "Slam"), ("jump", "Glide"), ("move", "Rail grind"), ("slide", "Landing roll"), ("move", "Wall climb"), ("move", "Swing bar"), ("move", "Zipline") };
+            const float row = 33f, width = 330f;
             var box = Panel(top, "Controls", br, new Vector2(-64f, 60f), new Vector2(width, list.Length * row + 60f), shade).transform;
             hud.rows = list.Select((l, i) =>
             {

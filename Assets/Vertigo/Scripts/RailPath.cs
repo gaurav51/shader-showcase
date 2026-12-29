@@ -3,12 +3,13 @@ using UnityEngine;
 
 namespace Vertigo
 {
-    /// <summary>A rail to grind along: a line of points, close enough together to treat as a curve. It has no collider.</summary>
+    /// <summary>A rail to grind along, or a line to hang from: a line of points, close enough together to treat as a curve. It has no collider.</summary>
     public class RailPath : MonoBehaviour
     {
         public static readonly List<RailPath> All = new List<RailPath>();
 
         [Tooltip("Local space")] public Vector3[] points;
+        [Tooltip("A zipline: hung from by the hands instead of stood on")] public bool hang;
         Vector3[] _at;
         float[] _along;
 

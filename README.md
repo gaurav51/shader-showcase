@@ -134,13 +134,14 @@ The bar at the top shows how many blocks the tweens and the physics own at that 
 
 ## Vertigo scene
 
-A third-person character controller and a course in the sky to run it on. Thirteen moves that chain into each other, legs to learn them on, then a last one to run without stopping.
+A third-person character controller and a course in the sky to run it on. Seventeen moves that chain into each other, legs to learn them on, then a last one to run without stopping.
 
 | | | |
 |---|---|---|
 | ![Slide](Screenshots/vertigo-slide.png) | ![Dash](Screenshots/vertigo-dash.png) | ![Wall run](Screenshots/vertigo-wall-run.png) |
 | ![Wall jump](Screenshots/vertigo-wall-jump.png) | ![Ledge](Screenshots/vertigo-ledge.png) | ![Grapple](Screenshots/vertigo-grapple.png) |
 | ![Vault](Screenshots/vertigo-vault.png) | ![Glide](Screenshots/vertigo-glide.png) | ![Rail](Screenshots/vertigo-rail.png) |
+| ![Wall climb](Screenshots/vertigo-climb.png) | ![Swing bar](Screenshots/vertigo-bar.png) | ![Zipline](Screenshots/vertigo-zipline.png) |
 
 **Open it:** open `Assets/Scenes/Vertigo.unity` → press Play. The control list on screen follows the device in use and lights up each move as it happens. Rebuild it with **Tools ▸ Vertigo ▸ Build Scene**.
 
@@ -149,27 +150,32 @@ A third-person character controller and a course in the sky to run it on. Thirte
 | Run, look | WASD, mouse | Left stick, right stick |
 | Jump, double jump, wall jump | Space | A |
 | Dash | Shift | X or RB |
-| Slide (hold) | C or Ctrl | B or LT |
+| Slide, crouch, roll out of a landing (hold) | C or Ctrl | B or LT |
 | Grapple (hold) | E or left mouse | RT |
 | Slam (in the air) | Q | Y |
 | Glide (hold, once the double jump is spent) | Space | A |
-| Vault, rail grind | Run at a low wall, land on a rail | |
+| Vault, rail grind, wall climb | Run at a low wall, land on a rail, jump straight at a tall wall | |
+| Swing bar, zipline | Jump to it; Space lets go | Jump to it; A lets go |
 | Back to checkpoint / restart | R / Backspace | Select / Start |
 | Hide the UI / free the mouse | H / Esc | |
 
-- **Run:** full speed in a tenth of a second, then a sprint that builds while you commit to a direction; turning keeps the speed, reversing plants a foot
-- **Jump:** height follows how long you hold, with a softer top, coyote time after a ledge and a buffer before landing (which also saves your double jump)
+- **Run:** half a second to run speed, then a sprint that builds while you commit to a direction; turns are limited by grip, so they get wider and cost more the faster you go, and stopping takes a few steps
+- **Jump:** height follows how long you hold, with no floating at the top, coyote time after a ledge and a buffer before landing (which also saves your double jump)
 - **Dash:** a flat burst on the ground or in the air, refilled by floors, walls and rings; the only thing that breaks the glass
 - **Slide:** half height, faster downhill, and a jump out of it carries the speed; under a low roof it keeps crawling, so you cannot get stuck
 - **Wall run and wall jump:** a shallow arc along any tall wall, then a kick to the next one; no wall can be used twice in a row
-- **Ledge:** catches edges up to 2.35 m above your feet and pulls you over, or vaults the low ones without stopping
+- **Ledge:** catches edges up to 2.35 m above your feet and pulls you over; steer sideways to move along one hand over hand
+- **Landing roll:** hold slide as you land to roll out of a fall with your speed; land a long one on your feet and you stagger
+- **Wall climb:** a few steps straight up a wall, then a jump for the edge
 - **Vault:** running into anything between knee and chest carries you over it if it is thin and up onto it if it is not, with no button and no lost speed
 - **Slam:** straight down at 38 m/s, through glass floors; a jump in the first 0.3 s after the impact goes twice as high
 - **Glide:** a small canopy that trades height for distance, and climbs in columns of rising air
 - **Rail:** speed comes from the slope; a hop towards another rail is aimed so that it lands there
+- **Swing bar:** a pendulum that keeps some of your speed and gains more when you push with the swing; let go on the way up to fly to the next
+- **Zipline:** hangs you from a cable that the slope speeds up and the wind holds back
 - **Grapple:** a rope that takes up its own slack, so a swing keeps the speed you arrive with
 
-The runner is a skinned humanoid with no animation clips: each state sets targets for hips, hands and feet, and two-bone IK bends the model's own skeleton to meet them. Hard landings are rolled out of. Limb lengths are measured at start, so any model with a Humanoid avatar can go in the `Model` slot of `Runner Body`. The mesh is `DefaultMale` from the samples of Unity's Timeline package ([Unity Companion License](http://www.unity3d.com/legal/licenses/Unity_Companion_License), for use in Unity projects); the suit is painted on it by a shader. Movement runs on its own 120 Hz tick, so it plays the same at any frame rate. **Tools ▸ Vertigo ▸ Check Moves** plays every move with simulated input and asserts the result, sends a bot round the course and throws random input at the collision. **Record Run** writes the bot's run to `Recordings/Vertigo`.
+The runner is a skinned humanoid played by an Animator Controller, `Assets/Vertigo/Animation/Runner.controller`: one state per move, blend trees for speed, rise and swing, and parameters that `RunnerAvatar.cs` fills in from the motor. Walking, jogging, sprinting, leaping, falling, landing and stumbling are cut from motion capture; the other moves are posed in `VertigoMotion.cs`, and **Build Scene** bakes both into ordinary humanoid clips, so changes made to them by hand are lost on the next build. On top of the clips the body leans with the forces on it, two-bone IK holds planted feet to the floor and hands to the edge, bar or cable, and the head looks where the camera does. The clips are baked for `Models/Runner.fbx`; replace that file with another Humanoid model and rebuild to change the runner. The mesh (`DefaultMale`) and the motion capture are from the samples of Unity's Timeline package ([Unity Companion License](http://www.unity3d.com/legal/licenses/Unity_Companion_License), for use in Unity projects); the suit is painted on it by a shader. Movement runs on its own 120 Hz tick, so it plays the same at any frame rate. **Tools ▸ Vertigo ▸ Check Moves** plays every move with simulated input and asserts the result, sends a bot round the course and throws random input at the collision. **Record Run** writes the bot's run to `Recordings/Vertigo`.
 
 ## 2D shaders scene
 
@@ -253,7 +259,7 @@ Whole-panel scenes:
 - `Assets/VfxShowcase/Editor/VfxShowcaseBuilder.Beyond.cs`: builds the Beyond scene, its fractured mesh and its screenshots (shaders are `Beyond*.shader`, shared helpers in `BeyondCommon.hlsl`)
 - `Assets/VfxShowcase/Generated/`: meshes, materials, post-processing profile and particle light prefab produced by the builder
 - `Assets/Entropy/`: the Entropy scene: easing curves (`Tween.cs`), shape layouts, the show that owns the blocks, buffer-instanced block and floor shaders, and the builder/recorder
-- `Assets/Vertigo/`: the Vertigo scene: movement (`RunnerMotor.cs`), humanoid body posed in code, camera, effects, input, HUD, course shaders, the builder, and the scripted checks with their course bot
+- `Assets/Vertigo/`: the Vertigo scene: movement (`RunnerMotor.cs`), Animator Controller and clips with the code that bakes them (`VertigoMotion.cs`), IK on top (`RunnerAvatar.cs`), camera, effects, input, HUD, course shaders, the builder, and the scripted checks with their course bot
 - `Assets/Shader2DShowcase/Shaders/`: the 2D shaders (shared helpers in `Shader2DCommon.hlsl`: pointer uniforms, SDFs, noise, Voronoi, Bayer)
 - `Assets/Shader2DShowcase/Scripts/`: orthographic gallery camera, panel pointer feed (`_Pointer`, `_Click`), HUD and the liquid-orb spring
 - `Assets/Shader2DShowcase/Editor/`: `Shader2DShowcaseBuilder.cs` builds the scene, `Shader2DSpritePainter.cs` paints every sprite from SDFs, `Shader2DShowcaseCapture.cs` renders the screenshots

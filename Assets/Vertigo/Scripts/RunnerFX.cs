@@ -31,7 +31,7 @@ namespace Vertigo
             {
                 case Beat.Jump: Puff(feet, 7, 2.2f); sound.Jump(1f); break;
                 case Beat.SlideJump: Puff(feet, 12, 3f); Ring(feet, Vector3.up, 2.4f, White); sound.Jump(0.85f); cam.Kick(5f); break;
-                case Beat.DoubleJump: Ring(feet, Vector3.up, 2.6f, Teal); sound.Jump(1.35f); break;
+                case Beat.DoubleJump: for (int i = 0; i < 3; i++) Spray(motor.Position + Vector3.up * 1.2f - motor.Facing * 0.25f, Vector3.down * (6f + 4f * i), 8, Teal); Puff(feet, 6, 1.6f); sound.Jump(1.35f); sound.Whoosh(0.45f, 1.5f); break;      // a burst from the pack
                 case Beat.WallJump: Ring(motor.Position + Vector3.up * 0.7f - motor.WallNormal * 0.3f, motor.WallNormal, 2.4f, Coral); Spray(at + Vector3.up * 0.5f, motor.WallNormal * 5f, 14, Coral); sound.Jump(1.15f); cam.Kick(3f); break;
                 case Beat.Dash: Ring(motor.Position + Vector3.up, motor.Facing, 3f, White); cam.Kick(11f); cam.Shake(0.22f); sound.Whoosh(); break;
                 case Beat.Land:
@@ -61,6 +61,11 @@ namespace Vertigo
                     sound.Land(1f);
                     break;
                 case Beat.SlamJump: Puff(feet, 16, 4f); Ring(feet, Vector3.up, 4f, Teal); Ring(feet + Vector3.up, Vector3.up, 2.6f, White); sound.Jump(0.75f); sound.Whoosh(0.7f, 1.1f); cam.Kick(8f); break;
+                case Beat.Roll: Puff(feet, 16, 3f); cam.Shake(Mathf.InverseLerp(8f, 28f, power) * 0.4f); sound.Land(0.35f); sound.Whoosh(0.35f, 0.8f); break;
+                case Beat.Stumble: Puff(feet, 26, 5f); cam.Shake(0.7f); sound.Land(0.9f); break;
+                case Beat.WallClimb: Puff(at, 5, 1.2f); sound.Step(0.8f); break;
+                case Beat.Bar: Puff(at, 4, 0.8f); sound.Clank(); break;
+                case Beat.Zip: Spray(at, Vector3.up * 1.5f, 14, White); sound.Clank(); break;
                 case Beat.Respawn: foreach (var t in trails) t.Clear(); break;
             }
         }
@@ -88,6 +93,9 @@ namespace Vertigo
 
             if (s == Move.Grind)
                 for (_slideDebt += dt * 150f; _slideDebt > 1f; _slideDebt--) Spray(feet, motor.Velocity * 0.35f + Vector3.up * 1.5f, 1, Coral);
+
+            if (s == Move.Zip)
+                for (_slideDebt += dt * 30f; _slideDebt > 1f; _slideDebt--) Spray(avatar.HandWorld, motor.Velocity * 0.4f, 1, White);
 
             // air streaming past, only when it is earned
             float rush = Mathf.InverseLerp(12.5f, 22f, speed);
@@ -118,7 +126,7 @@ namespace Vertigo
             }
             float drop = 0f;
             RaycastHit floor = default;
-            marker.enabled = s != Move.Ground && s != Move.Slide && s != Move.Hang && s != Move.Grind && Physics.Raycast(motor.RenderPosition + Vector3.up * 0.5f, Vector3.down, out floor, 40f, RunnerMotor.Solid, QueryTriggerInteraction.Ignore) && (drop = floor.distance - 0.5f) > 0.25f;
+            marker.enabled = s != Move.Ground && s != Move.Slide && s != Move.Hang && s != Move.Grind && s != Move.Crouch && s != Move.Roll && Physics.Raycast(motor.RenderPosition + Vector3.up * 0.5f, Vector3.down, out floor, 40f, RunnerMotor.Solid, QueryTriggerInteraction.Ignore) && (drop = floor.distance - 0.5f) > 0.25f;
             if (marker.enabled)
             {
                 marker.transform.SetPositionAndRotation(floor.point + floor.normal * 0.04f, Quaternion.LookRotation(-floor.normal));
@@ -127,7 +135,7 @@ namespace Vertigo
                 _block.SetFloat(Heat, Mathf.Clamp01(drop * 1.5f));
                 marker.SetPropertyBlock(_block);
             }
-            sound.Wind(Mathf.InverseLerp(6f, 26f, speed), s == Move.Slide ? Mathf.InverseLerp(3f, 14f, speed) : s == Move.WallSlide ? 0.35f : 0f, s == Move.Grind);
+            sound.Wind(Mathf.InverseLerp(6f, 26f, speed), s == Move.Slide ? Mathf.InverseLerp(3f, 14f, speed) : s == Move.WallSlide ? 0.35f : 0f, s == Move.Grind || s == Move.Zip);
         }
 
         void Puff(Vector3 at, int n, float push)

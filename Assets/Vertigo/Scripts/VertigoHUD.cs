@@ -43,7 +43,8 @@ namespace Vertigo
             {
                 Beat.Jump => "Jump", Beat.SlideJump => "Slide", Beat.DoubleJump => "Double jump", Beat.Dash => "Dash", Beat.Slide => "Slide",
                 Beat.WallRun => "Wall run", Beat.WallJump => "Wall jump", Beat.Grab => "Ledge", Beat.Mantle => "Ledge", Beat.Hook => "Grapple",
-                Beat.Vault => "Vault", Beat.Rail => "Rail grind", Beat.Glide => "Glide", Beat.Slam => "Slam", Beat.SlamJump => "Slam", _ => null,
+                Beat.Vault => "Vault", Beat.Rail => "Rail grind", Beat.Glide => "Glide", Beat.Slam => "Slam", Beat.SlamJump => "Slam",
+                Beat.Roll => "Landing roll", Beat.WallClimb => "Wall climb", Beat.Bar => "Swing bar", Beat.Zip => "Zipline", _ => null,
             };
             if (row == null) return;
             foreach (var r in rows) if (r.what == row) r.heat = 1f;
@@ -75,8 +76,8 @@ namespace Vertigo
             bar.anchorMax = new Vector2(Mathf.Clamp01(v / 24f), 1f);
             state.text = motor.State switch
             {
-                Move.Ground => motor.FlatSpeed > 10f ? "SPRINT" : motor.FlatSpeed > 0.5f ? "RUN" : "READY",
-                Move.WallRun => "WALL RUN", Move.WallSlide => "WALL SLIDE", Move.Grind => "RAIL", _ => motor.State.ToString().ToUpperInvariant(),
+                Move.Ground => motor.Stagger > 0f ? "STAGGER" : motor.FlatSpeed > 10f ? "SPRINT" : motor.FlatSpeed > 0.5f ? "RUN" : "READY",
+                Move.WallRun => "WALL RUN", Move.WallSlide => "WALL SLIDE", Move.Grind => "RAIL", Move.WallClimb => "WALL CLIMB", Move.Bar => "SWING BAR", Move.Zip => "ZIPLINE", _ => motor.State.ToString().ToUpperInvariant(),
             };
 
             foreach (var r in rows)

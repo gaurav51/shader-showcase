@@ -22,7 +22,7 @@ namespace Vertigo
         public Stage[] stages;
         public ParticleSystem confetti;
 
-        const string BestKey = "Vertigo.Best.13";      // the course has 13 pads; a time on another course is another record
+        const string BestKey = "Vertigo.Best.17";      // the course has 17 pads; a time on another course is another record
         public int Current { get; private set; }
         public int Falls { get; private set; }
         public float Clock { get; private set; }
@@ -74,7 +74,7 @@ namespace Vertigo
 
             Vector3 at = motor.Position;
             if (at.y < Here.floor) { Falls++; Respawn(); return; }
-            if (motor.State != Move.Ground && motor.State != Move.Slide && motor.State != Move.Dash) return;
+            if (motor.State != Move.Ground && motor.State != Move.Slide && motor.State != Move.Dash && motor.State != Move.Roll && motor.State != Move.Crouch) return;
             for (int i = Current + 1; i < stages.Length; i++)
             {
                 Vector3 d = at - stages[i].pad.position;

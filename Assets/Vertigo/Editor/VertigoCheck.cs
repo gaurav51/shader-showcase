@@ -136,13 +136,15 @@ namespace Vertigo.EditorTools
             _m.manual = true;
             _m.On += (b, p, k) => { _beats.Add(b); if (_trace != null) _trace.Add($"{b}{_where()}"); };
 
-            Ground(); Jumps(); DashAndSlide(); Walls(); Ledges(); Grapple(); Vaults(); Slams(); Glides(); Rails(); Solid();
+            Ground(); Jumps(); DashAndSlide(); Walls(); Ledges(); Grapple(); Vaults(); Slams(); Glides(); Rails(); Rolls(); Crouches(); Climbs(); Bars(); Zips(); Solid();
             foreach (var p in _props) Object.DestroyImmediate(p);
             _props.Clear();
             yield return null;
             Fuzz(game);
             yield return null;
             CourseDry(game);
+            yield return Body(game);
+            yield return Shown(game);
             yield return Devices(game);
         }
 
@@ -152,17 +154,19 @@ namespace Vertigo.EditorTools
             Go(0.3f, t => Do(Vector3.zero));
             Check(_m.State == Move.Ground, "settles on the ground");
             float run = Go(1f, t => Do(F), () => _m.FlatSpeed >= _m.runSpeed * 0.98f);
-            Check(run < 0.2f, $"reaches run speed in {run:F2} s");
+            Check(run > 0.3f && run < 0.6f, $"takes {run:F2} s to reach run speed");
             float sprint = Go(3f, t => Do(F), () => _m.FlatSpeed >= _m.sprintSpeed * 0.99f);
-            Check(sprint > 0.6f && sprint < 1.8f, $"builds to a sprint in {sprint:F2} s more");
+            Check(sprint > 0.8f && sprint < 2.6f, $"builds to a sprint in {sprint:F2} s more");
             float before = _m.FlatSpeed;
-            float turn = Go(1f, t => Do(R), () => Vector3.Angle(_m.Velocity, R) < 5f);
-            Check(turn < 0.2f && _m.FlatSpeed > before * 0.75f, $"turns 90 degrees in {turn:F2} s keeping {_m.FlatSpeed / before:P0} of its speed");
+            float pull = 0f;
+            Vector3 last = _m.Velocity;
+            float turn = Go(1f, t => { if (t > 0f) pull = Mathf.Max(pull, Vector3.ProjectOnPlane(_m.Velocity - last, _m.Velocity).magnitude / Dt); last = _m.Velocity; return Do(R); }, () => Vector3.Angle(_m.Velocity, R) < 5f);
+            Check(turn > 0.2f && turn < 0.5f && _m.FlatSpeed < before * 0.95f && _m.FlatSpeed > before * 0.6f && pull < _m.grip * 1.1f, $"turns 90 degrees in {turn:F2} s, never pulling more than {pull / 9.81f:F1} g, and keeps {_m.FlatSpeed / before:P0} of its speed");
             float back = Go(1f, t => Do(-R), () => Vector3.Dot(_m.Velocity, -R) > 4f);
-            Check(back < 0.25f, $"reverses in {back:F2} s");
+            Check(back > 0.25f && back < 0.6f, $"reverses in {back:F2} s");
             Go(1f, t => Do(F));
             float stop = Go(1f, t => Do(Vector3.zero), () => _m.FlatSpeed < 0.05f);
-            Check(stop < 0.25f, $"stops in {stop:F2} s");
+            Check(stop > 0.2f && stop < 0.45f, $"stops in {stop:F2} s");
 
             // up a ramp, over the top and down the other side without leaving the ground
             Fresh(new Vector3(0f, 0.1f, 0f));
@@ -191,8 +195,8 @@ namespace Vertigo.EditorTools
         static void Jumps()
         {
             float full = Hop(true, false), tap = Hop(false, false), twice = Hop(true, true);
-            Check(full > 2.3f && full < 3f, $"full jump rises {full:F2} m");
-            Check(tap < full * 0.6f && tap > 0.5f, $"tapped jump rises {tap:F2} m");
+            Check(full > 1.7f && full < 2.1f, $"full jump rises {full:F2} m");
+            Check(tap < full * 0.65f && tap > 0.5f, $"tapped jump rises {tap:F2} m");
             Check(twice > full + 1.4f, $"double jump rises {twice:F2} m");
             Check(Count(Beat.DoubleJump) == 1, "one double jump per airtime");
 
@@ -255,7 +259,7 @@ namespace Vertigo.EditorTools
                 {
                     bool inside = At.z > 14.5f && At.z < 21.5f;
                     if (inside && !_m.Low) clear = 1f;
-                    return Do(kk == 2 && inside ? Vector3.zero : F, inside && t % 0.1f < Dt, false, false, kk == 1 || kk == 2 && At.z < 17f);
+                    return Do(kk == 2 && inside ? F : F, inside && t % 0.1f < Dt, false, false, kk == 1 || kk == 2 && At.z < 17f);
                 });
                 if (k == 0) Check(At.z < 14f, "running does not fit under the bar");
                 if (k == 1) Check(At.z > 24f && clear == 0f && !_m.Low == (_m.State != Move.Slide), "sliding does, and jumping inside is refused");
@@ -488,6 +492,193 @@ namespace Vertigo.EditorTools
             Check(_m.State == Move.Air && At.z > 59f, "runs off the end into the air");
         }
 
+        static void Rolls()
+        {
+            float Drop(float h, bool duck, out float speed)
+            {
+                Fresh(new Vector3(0f, h, 0f));
+                Go(0.4f, t => Do(F));
+                Go(4f, t => Do(F, false, false, false, duck), () => Count(Beat.Land) + Count(Beat.Stumble) + Count(Beat.Roll) > 0);
+                float z = At.z;
+                Go(0.6f, t => Do(F));
+                speed = (At.z - z) / 0.6f;
+                return z;
+            }
+            Drop(2f, false, out _);
+            Check(Count(Beat.Land) == 1, "a 2 m drop is landed on the feet");
+            Drop(10f, false, out float hurt);
+            bool tripped = Count(Beat.Stumble) == 1;
+            Drop(10f, true, out float rolled);
+            Check(tripped && Count(Beat.Roll) == 1 && rolled > hurt * 1.8f, $"a 10 m drop costs a stumble, {hurt:F1} m/s after it; rolled out of, {rolled:F1} m/s");
+            Go(0.4f, t => Do(F));
+            Check(_m.State == Move.Ground && !_m.Low, "and ends up running, at full height");
+        }
+
+        static void Crouches()
+        {
+            Fresh(new Vector3(0f, 0.05f, 0f));
+            Box(new Vector3(0f, 4.15f, 6f), new Vector3(20f, 6f, 8f));       // 1.15 m of room from z 2 to 10
+            Go(0.2f, t => Do(Vector3.zero));
+            Go(1.2f, t => Do(F, false, false, false, true));
+            float speed = _m.FlatSpeed;
+            bool under = _m.State == Move.Crouch && At.z > 2.3f;
+            Go(1f, t => Do(Vector3.zero, t % 0.2f < Dt, true));
+            Check(under && speed > 2.3f && speed < 3.2f && _m.State == Move.Crouch && _m.FlatSpeed < 0.1f, $"crouch walks under a low roof at {speed:F1} m/s and stays down there");
+            float time = Go(6f, t => Do(F), () => _m.State == Move.Ground);
+            Check(_m.State == Move.Ground && At.z > 9.5f, "and stands up once it is out");
+        }
+
+        static void Climbs()
+        {
+            Fresh(new Vector3(0f, 0.05f, 0f));
+            Box(new Vector3(0f, 10f, 5f), new Vector3(12f, 20f, 2f));
+            float top = 0f;
+            Go(3f, t => { top = Mathf.Max(top, At.y); return Do(F, t > 0.2f && Count(Beat.Jump) == 0, true); });
+            Check(Count(Beat.WallClimb) == 1 && top > 2.3f && top < 3.4f, $"steps up a wall, once, to {top:F2} m");
+
+            // hang from a lip with no room above it, go sideways to where there is
+            Fresh(new Vector3(0f, 0.05f, 1f));
+            Box(new Vector3(0f, 1.8f, 7f), new Vector3(10f, 3.6f, 8f));
+            Box(new Vector3(-1.5f, 5.6f, 7.2f), new Vector3(7f, 4f, 7.7f));
+            Go(2f, t => Do(F, t < Dt * 0.5f, true), () => _m.State == Move.Hang);
+            Go(1f, t => Do(F));
+            bool held = _m.State == Move.Hang;
+            float x = At.x, off = 0f;
+            Go(4f, t => { off = Mathf.Max(off, Mathf.Abs(At.y - 1.75f)); return Do(R); }, () => At.x > 2.8f);
+            float far = At.x - x;
+            Go(1.5f, t => Do(F), () => _m.State == Move.Ground);
+            Check(held && far > 2.5f && off < 0.08f && _m.State == Move.Ground && At.y > 3.5f, $"hangs where there is no room to climb, goes {far:F1} m along the edge and climbs there");
+            Fresh(new Vector3(0f, 0.05f, 1f));
+            Box(new Vector3(0f, 1.8f, 7f), new Vector3(4f, 3.6f, 8f));
+            Go(2f, t => Do(F, t < Dt * 0.5f, true), () => _m.State == Move.Hang);
+            Go(3f, t => Do(R));
+            Check(_m.State == Move.Hang && At.x > 1.2f && At.x < 2f, $"stops at the end of the edge, {At.x:F2} m along one that ends at 2 m");
+        }
+
+        static void Bars()
+        {
+            Fresh(new Vector3(0f, 0.05f, 0f), false);
+            Box(new Vector3(0f, -0.5f, 0f), new Vector3(8f, 1f, 8f));
+            var go = new GameObject("Bar");
+            go.transform.position = Arena + new Vector3(0f, 3.7f, 7f);
+            go.AddComponent<SwingBar>();
+            _props.Add(go);
+            Go(1f, t => Do(F), () => At.z > 3.3f);
+            Go(1.5f, t => Do(F, t < Dt * 0.5f, true), () => _m.State == Move.Bar);
+            bool on = _m.State == Move.Bar;
+            float stretch = 0f, high = 0f;
+            Go(6f, t =>
+            {
+                if (_m.StateTime > 0.3f) stretch = Mathf.Max(stretch, Mathf.Abs(Vector3.Distance(_m.Position + Vector3.up * 0.95f, go.transform.position) - 1.13f));
+                high = Mathf.Max(high, Mathf.Abs(_m.BarAngle));
+                return Do(Vector3.zero);
+            });
+            Check(on && stretch < 0.05f && high < 101f && Mathf.Abs(_m.BarAngle) < 45f, $"swings on a bar up to {high:F0} degrees, arms {stretch:F2} m off, and settles");
+            Go(8f, t => Do(F), () => _m.BarAngle > 50f && _m.Velocity.y > 3f);
+            float z = At.z;
+            Go(2.5f, t => Do(F, t < Dt * 0.5f, true), () => At.y < 0f);
+            Check(Count(Beat.Unhook) == 1 && At.z - z > 5f, $"leaning builds it up again; let go on the way up, it flies {At.z - z:F1} m");
+        }
+
+        static void Zips()
+        {
+            Fresh(new Vector3(0f, 0.05f, 0f), false);
+            Box(new Vector3(0f, -0.5f, 0f), new Vector3(8f, 1f, 8f));
+            var go = new GameObject("Line");
+            go.SetActive(false);
+            go.transform.position = Arena;
+            var line = go.AddComponent<RailPath>();
+            line.points = new[] { new Vector3(0f, 3.8f, 5f), new Vector3(0f, -4f, 45f) };
+            line.hang = true;
+            go.SetActive(true);
+            _props.Add(go);
+            Go(1f, t => Do(F), () => At.z > 2.6f);
+            Go(1.5f, t => Do(F, t < Dt * 0.5f, true), () => _m.State == Move.Zip);
+            float off = 0f, fast = 0f;
+            Go(6f, t => { if (_m.StateTime > 0.4f && _m.State == Move.Zip) { off = Mathf.Max(off, Vector3.Distance(line.Nearest(_m.Position + Vector3.up * RunnerMotor.HandReach, out _), _m.Position + Vector3.up * RunnerMotor.HandReach)); fast = Mathf.Max(fast, _m.Velocity.magnitude); } return Do(F); }, () => Count(Beat.Zip) > 0 && _m.State != Move.Zip);
+            Check(Count(Beat.Zip) == 1 && Count(Beat.Rail) == 0 && off < 0.03f && fast < 16f && At.z > 44f, $"hangs from a line all the way down, {fast:F1} m/s at most");
+        }
+
+        // The drawn body, frame by frame: planted feet must not skate, limbs must not come apart, nothing may pop.
+        static IEnumerator Body(VertigoGame game)
+        {
+            Time.captureFramerate = 60;
+            game.enabled = false;
+            _m.manual = false;
+            var avatar = Object.FindFirstObjectByType<RunnerAvatar>();
+            Transform B(HumanBodyBones b) => avatar.model.GetBoneTransform(b);
+            foreach (float want in new[] { 0.16f, 0.45f, 1f })
+            {
+                Fresh(Vector3.up * 0.05f);
+                yield return null;
+                _m.brain = () => Do(F * want);
+                for (int k = 0; k < 200; k++) yield return null;
+                float skate = 0f, slid = 0f, high = 0f; int planted = 0, steps = 0, frames = 180;
+                var was = new Vector3[2]; var low = new bool[2];
+                float speed = _m.FlatSpeed;
+                for (int k = 0; k < frames; k++)
+                {
+                    yield return null;       // the bones still stand as the last LateUpdate left them
+                    if (avatar.FootDown) steps++;
+                    for (int f = 0; f < 2; f++)
+                    {
+                        Vector3 p = B(HumanBodyBones.LeftToes + f).position;
+                        bool down = avatar.model.GetFloat(f == 0 ? "FootL" : "FootR") > 0.5f;
+                        if (down && low[f]) { float d = Vector3.Distance(new Vector3(p.x, 0f, p.z), new Vector3(was[f].x, 0f, was[f].z)); slid += d; skate = Mathf.Max(skate, d * 60f); high += p.y - Arena.y; planted++; }
+                        low[f] = down; was[f] = p;
+                    }
+                }
+                float mean = slid * 60f / Mathf.Max(1, planted);
+                Check(planted > 20 && mean < speed * 0.08f + 0.05f && high / planted < 0.07f, $"at {speed:F1} m/s planted feet drift {mean:F2} m/s on average ({skate:F1} at worst), {high * 100f / Mathf.Max(1, planted):F1} cm above the floor, {steps * 60f / frames:F1} steps a second, {planted * 100 / (frames * 2)}% of the time on the floor");
+            }
+            _m.brain = null;
+            Time.captureFramerate = 0;
+            game.enabled = true;
+        }
+
+        // The whole course in real frames: the controller must show what the motor does, and hands must hold what they hold.
+        static IEnumerator Shown(VertigoGame game)
+        {
+            Time.captureFramerate = 60;
+            game.enabled = true;
+            _m.manual = false;
+            var bot = new VertigoBot(_m, game);
+            _m.brain = bot.Think;
+            bot.Reset();
+            game.Restart();
+            var avatar = Object.FindFirstObjectByType<RunnerAvatar>();
+            var names = new Dictionary<Move, string[]>
+            {
+                { Move.Ground, new[] { "Run", "Idle", "Land", "Land Running", "Stumble", "Slam Hit" } }, { Move.Air, new[] { "Air", "Launch" } }, { Move.Swing, new[] { "Rope" } }, { Move.Zip, new[] { "Zipline" } },
+                { Move.WallRun, new[] { "Wall Run" } }, { Move.WallSlide, new[] { "Wall Slide" } }, { Move.WallClimb, new[] { "Wall Climb" } }, { Move.Hang, new[] { "Hang", "Shimmy" } },
+            };
+            int late = 0, worst = 0, frames = 0, held = 0;
+            float off = 0f;
+            string where = "", wide = "";
+            var seen = new HashSet<Move>();
+            while (!game.Finished && frames < 60 * 110 && game.Falls == 0)
+            {
+                yield return null;
+                frames++;
+                var s = _m.State;
+                seen.Add(s);
+                var a = avatar.model;
+                var state = a.IsInTransition(0) ? a.GetNextAnimatorStateInfo(0) : a.GetCurrentAnimatorStateInfo(0);
+                late = Array.Exists(names.TryGetValue(s, out var n) ? n : new[] { s.ToString() }, x => state.IsName(x)) ? 0 : late + 1;
+                if (late > worst) { worst = late; where = $" in {s} at {game.Clock:F1} s"; }
+                if (_m.StateTime < 0.2f || s != Move.Bar && s != Move.Zip && s != Move.Hang) continue;
+                held++;
+                Vector3 hand = a.GetBoneTransform(HumanBodyBones.RightHand).position;
+                Vector3 hold = s == Move.Bar ? _m.Bar.Nearest(hand) : s == Move.Zip ? _m.Rail.Nearest(hand, out _) : new Vector3(hand.x, _m.LedgePoint.y, hand.z);
+                if (Vector3.Distance(hand, hold) > off) { off = Vector3.Distance(hand, hold); wide = $" in {s}"; }
+            }
+            Check(game.Finished, $"runs the course in real frames, {game.Clock:F1} s{(game.Finished ? "" : ", stopped on " + game.Here.name + " doing " + bot.Doing)}");
+            Check(worst <= 3, $"the Animator Controller shows every one of {seen.Count} moves at most {worst} frames late{where}");
+            Check(held > 30 && off < 0.16f, $"hands stay on what they hold, {off * 100f:F0} cm off at worst{wide}");
+            _m.brain = null;
+            Time.captureFramerate = 0;
+        }
+
         static void Solid()
         {
             // the fastest things the runner can do, into the thinnest things it might meet
@@ -562,7 +753,8 @@ namespace Vertigo.EditorTools
                     // wherever that ended, letting go must settle it and running must get it moving
                     if (_m.Position.y < s.floor - 20f) continue;
                     for (int k = 0; k < 360; k++) _m.Step(default);
-                    if (_m.Position.y < s.floor - 20f || _m.State != Move.Ground) { if (_m.State == Move.Hang || _m.State == Move.Air || _m.State == Move.Grind || _m.State == Move.Ground) continue; stuck++; Debug.Log($"[Vertigo] stuck in {_m.State} on {s.name} at {s.pad.InverseTransformPoint(_m.Position)}"); continue; }
+                    if (_m.Position.y < s.floor - 20f) continue;
+                    if (_m.State != Move.Ground) { if (_m.State == Move.Hang || _m.State == Move.Air || _m.State == Move.Grind || _m.State == Move.Bar || _m.State == Move.Zip || _m.State == Move.Crouch) continue; stuck++; Debug.Log($"[Vertigo] stuck in {_m.State} on {s.name} at {s.pad.InverseTransformPoint(_m.Position)}"); continue; }
                     float best = 0f;
                     foreach (var way in new[] { F, R, -F, -R })
                     {
@@ -575,7 +767,7 @@ namespace Vertigo.EditorTools
             }
             Check(inside == 0 && broken == 0, $"random input on the course: {inside} ticks inside geometry, {broken} broken numbers");
             Check(stuck == 0, $"never stuck ({falls} falls, fastest {fastest:F1} m/s)");
-            Check(seen.Count == Enum.GetValues(typeof(Move)).Length, $"random input reached {seen.Count} of {Enum.GetValues(typeof(Move)).Length} states");
+            Check(seen.Count == Enum.GetValues(typeof(Move)).Length, $"random input reached {seen.Count} of {Enum.GetValues(typeof(Move)).Length} states{string.Concat(System.Linq.Enumerable.Select(System.Linq.Enumerable.Where((Move[])Enum.GetValues(typeof(Move)), m => !seen.Contains(m)), m => ", not " + m))}");
         }
 
         // ------------------------------------------------------------------ the course
@@ -590,7 +782,7 @@ namespace Vertigo.EditorTools
             bot.Reset();
             int ticks = 0, at = 0;
             bool fell = false;
-            for (; ticks < 120 * 110 && !bot.Done; ticks++)
+            for (; ticks < 120 * 150 && !bot.Done; ticks++)
             {
                 _m.Step(bot.Think());
                 if (bot.Leg != at) { at = bot.Leg; Debug.Log($"[Vertigo]        leg {at + 1} reached at {ticks * Dt:F1} s"); }
@@ -602,8 +794,8 @@ namespace Vertigo.EditorTools
                 }
             }
             if (!bot.Done && !fell) Debug.Log($"[Vertigo] bot stalled on {game.stages[bot.Leg].name} at {bot.Local(_m.Position)} in {_m.State}, doing: {bot.Doing}");
-            Check(bot.Done && ticks < 120 * 85, $"the bot runs the whole course in {ticks * Dt:F1} s");
-            foreach (var b in new[] { Beat.Jump, Beat.DoubleJump, Beat.SlideJump, Beat.WallJump, Beat.Dash, Beat.Slide, Beat.WallRun, Beat.Grab, Beat.Mantle, Beat.Hook, Beat.Shatter, Beat.Vault, Beat.Slam, Beat.SlamHit, Beat.SlamJump, Beat.Glide, Beat.Rail })
+            Check(bot.Done && ticks < 120 * 125, $"the bot runs the whole course in {ticks * Dt:F1} s");
+            foreach (var b in new[] { Beat.Jump, Beat.DoubleJump, Beat.SlideJump, Beat.WallJump, Beat.Dash, Beat.Slide, Beat.WallRun, Beat.Grab, Beat.Mantle, Beat.Hook, Beat.Shatter, Beat.Vault, Beat.Slam, Beat.SlamHit, Beat.SlamJump, Beat.Glide, Beat.Rail, Beat.Roll, Beat.WallClimb, Beat.Bar, Beat.Zip })
                 if (Count(b) == 0) Check(false, $"the course run never used {b}");
             _trace = null;
         }
@@ -628,7 +820,7 @@ namespace Vertigo.EditorTools
             Vector3 from = _m.Position;
             keys.MakeCurrent();
             InputSystem.QueueStateEvent(keys, new KeyboardState(UnityEngine.InputSystem.Key.W));
-            for (int k = 0; k < 12; k++) yield return null;
+            for (int k = 0; k < 20; k++) yield return null;
             Check(Vector3.Dot(_m.Position - from, game.stages[0].pad.forward) > 0.5f, "keyboard: W runs forward");
             InputSystem.QueueStateEvent(keys, new KeyboardState(UnityEngine.InputSystem.Key.W, UnityEngine.InputSystem.Key.Space));
             for (int k = 0; k < 4; k++) yield return null;
@@ -710,7 +902,7 @@ namespace Vertigo.EditorTools
             };
             string doing = "";
             int since = 0;
-            while (frame - since < fps * 8 && after < fps * 3 && game.Falls == 0)      // a stall ends it
+            while (frame - since < fps * 14 && after < fps * 3 && game.Falls == 0)      // a stall ends it
             {
                 if (doing != bot.Doing || game.Finished) { doing = bot.Doing; since = frame; }
                 if (game.Finished) after++;

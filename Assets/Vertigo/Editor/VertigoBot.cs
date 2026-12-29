@@ -68,6 +68,13 @@ namespace Vertigo.EditorTools
         IEnumerator Wait(float seconds) { for (float t = 0f; t < seconds; t += RunnerMotor.Tick) yield return null; }
         IEnumerator Jump(float hold = 0.5f) { _i.jump = _i.jumpHeld = true; _hold = hold; yield return null; }
         IEnumerator Dash() { _i.dash = true; yield return null; }
+        // Where the hands come down to this height if the bar is let go now.
+        float LetGo(float height)
+        {
+            float up = Vel.y * 1.25f + 3.2f, ahead = Vel.z * 1.25f + 1.5f, left = up * up - 2f * _m.gravity * (height - At.y - RunnerMotor.HandReach);
+            return Vel.y < 1f || left < 0f ? -1f : At.z + ahead * (up + Mathf.Sqrt(left)) / _m.gravity;
+        }
+
         IEnumerator Slam() { _i.slam = true; yield return null; }
         IEnumerator Land(float x, float z) => Until($"land by {x},{z}", () => _m.State == Move.Ground, () => Toward(x, z + 3f));
         IEnumerator Fall(float vy, float x, float z) => Until($"fall to {vy}", () => _m.State != Move.Air || _m.Velocity.y < vy, () => Toward(x, z));
@@ -187,9 +194,9 @@ namespace Vertigo.EditorTools
             yield return Until("over the glass", () => At.z > 14.5f, () => Toward(0f, 15.5f));
             yield return Slam();
             yield return Until("through it", () => _m.State == Move.Ground && At.y < -6f, () => Toward(0f, 20f), 3f);
-            yield return RunTo(0f, 28f);
-            yield return Jump(0.2f);
-            yield return Wait(0.25f);
+            yield return RunTo(0f, 26f);
+            yield return Jump();
+            yield return Wait(0.32f);
             yield return Slam();
             yield return Until("hit", () => _m.State == Move.Ground, () => Steer(Vector3.forward), 2f);
             yield return Jump();
@@ -227,7 +234,61 @@ namespace Vertigo.EditorTools
             yield return Jump();
             yield return Next();
 
-            // 12 FLOW
+            // 12 ROLL
+            yield return LineUp();
+            foreach (var (edge, y) in new[] { (4.2f, -9f), (28.2f, -17f) })
+            {
+                yield return RunTo(0f, edge);
+                yield return Until("drop", () => At.y < y + 4f, () => Toward(0f, At.z + 5f), 3f);
+                _i.slideHeld = true;
+                yield return Until("roll", () => _m.State == Move.Roll || _m.State == Move.Ground, () => Toward(0f, At.z + 5f), 2f);
+                _i.slideHeld = false;
+                yield return Until("up again", () => _m.State == Move.Ground, () => Toward(0f, At.z + 5f), 2f);
+            }
+            yield return RunTo(0f, 53.4f);
+            yield return Jump();
+            yield return Next();
+
+            // 13 CLIMB
+            yield return LineUp();
+            yield return RunTo(-0.8f, 3.2f);
+            yield return Jump();
+            yield return Until("run up it", () => _m.State == Move.WallClimb, () => Steer(Vector3.forward), 1.5f);
+            yield return Until("top of the steps", () => _m.State != Move.WallClimb, () => Steer(Vector3.forward), 1.5f);
+            yield return Wait(0.03f);
+            if (_m.State != Move.Hang) yield return Jump();
+            yield return Until("catch the lip", () => _m.State == Move.Hang, () => Steer(Vector3.forward), 1.5f);
+            yield return Until("along it", () => At.x > 2.5f, () => Steer(Vector3.right), 4f);
+            yield return Until("up", () => _m.State == Move.Ground && At.y > 6.2f, () => Steer(Vector3.forward), 2f);
+            yield return RunTo(2.6f, 11.2f);
+            yield return Jump();
+            yield return Next();
+
+            // 14 BARS
+            yield return LineUp();
+            yield return RunTo(0f, 3.4f);
+            yield return Jump();
+            for (int k = 0; k < 3; k++)
+            {
+                yield return Until("catch a bar", () => _m.State == Move.Bar, () => Toward(0f, 30f), 1.6f);
+                float next = 12.5f + 5.5f * k;
+                yield return Until("swing", () => k == 2 ? _m.BarAngle > 46f && Vel.y > 3f : Mathf.Abs(LetGo(3.7f) - next) < 0.3f, () => Steer(Vector3.forward), 8f);
+                yield return Jump();
+            }
+            yield return Wait(0.3f);
+            yield return Fall(-1f, 0f, 60f);
+            yield return Jump();
+            yield return Next();
+
+            // 15 ZIPLINE
+            yield return LineUp();
+            yield return RunTo(0f, 2.6f);
+            yield return Jump();
+            yield return Until("catch the line", () => _m.State == Move.Zip, () => Toward(0f, At.z + 5f), 1.6f);
+            yield return Until("ride", () => _m.State != Move.Zip, () => Steer(Vector3.forward), 9f);
+            yield return Next();
+
+            // 16 FLOW
             yield return LineUp();
             yield return RunTo(0f, 4.5f);
             _i.slideHeld = true;
