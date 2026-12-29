@@ -113,6 +113,25 @@ Six cosmic effects floating in open space. Each is one object with one material 
 
 The effects need the URP depth and opaque textures switched on (they are in `PC_RPAsset`).
 
+## Entropy scene
+
+Physics against tweens. 1,600 real rigidbodies are tweened into a shape, physics destroys it, and the tweens pick the pieces up from wherever they fell to build the next one. Speed is heat, so fast blocks glow and cool as they slow down.
+
+| | | |
+|---|---|---|
+| ![Orbit](Screenshots/entropy-orbit.png) | ![Babel](Screenshots/entropy-babel.png) | ![Bloom](Screenshots/entropy-bloom.png) |
+| ![Knot](Screenshots/entropy-knot.png) | ![Heart](Screenshots/entropy-heart.png) | ![Assembly](Screenshots/entropy-assembly.png) |
+
+**Open it:** open `Assets/Scenes/Entropy.unity` → press Play. Click to blast a hole (a finished shape heals itself), Space for the next beat, 1-5 to jump to an act, right-drag to orbit, scroll to zoom, H to hide the UI. Rebuild it with **Tools ▸ Entropy ▸ Build Scene**.
+
+- **Orbit:** a ringed planet with Keplerian rings, shot through by a meteor in slow motion; gravity itself is a tween, so the debris hangs before it falls
+- **Babel:** forty courses of loose brick and a wrecking ball on a real joint
+- **Bloom:** 1,600 dominoes in lines that split twice; only the inner 32 are pushed
+- **Knot:** a trefoil that a singularity winds into an accretion disc, crushes and throws back out
+- **Heart:** a voxel heart that beats faster and harder until it bursts
+
+The bar at the top shows how many blocks the tweens and the physics own at that moment. **Tools ▸ Entropy ▸ Record Reel** plays one full loop, checks that every shape closes, and writes frames to `Recordings/Entropy`.
+
 ## 2D shaders scene
 
 An orthographic gallery wall of thirty 2D shaders: ten sprite effects, ten procedural FX panels and ten whole-panel scenes. Every effect reacts to the pointer (hover and click), every sprite is painted in code by the builder (no imported art), and the shaders are unlit, premultiplied-alpha and untagged so they work on a `SpriteRenderer` or a quad with both the Universal and the 2D renderer.
@@ -194,6 +213,7 @@ Whole-panel scenes:
 - `Assets/VfxShowcase/Editor/VfxShowcaseBuilder.cs` (+ `VfxShowcaseBuilder.Outer.cs` for the outer ring): builds the VFX scene and every particle system procedurally
 - `Assets/VfxShowcase/Editor/VfxShowcaseBuilder.Beyond.cs`: builds the Beyond scene, its fractured mesh and its screenshots (shaders are `Beyond*.shader`, shared helpers in `BeyondCommon.hlsl`)
 - `Assets/VfxShowcase/Generated/`: meshes, materials, post-processing profile and particle light prefab produced by the builder
+- `Assets/Entropy/`: the Entropy scene: easing curves (`Tween.cs`), shape layouts, the show that owns the blocks, buffer-instanced block and floor shaders, and the builder/recorder
 - `Assets/Shader2DShowcase/Shaders/`: the 2D shaders (shared helpers in `Shader2DCommon.hlsl`: pointer uniforms, SDFs, noise, Voronoi, Bayer)
 - `Assets/Shader2DShowcase/Scripts/`: orthographic gallery camera, panel pointer feed (`_Pointer`, `_Click`), HUD and the liquid-orb spring
 - `Assets/Shader2DShowcase/Editor/`: `Shader2DShowcaseBuilder.cs` builds the scene, `Shader2DSpritePainter.cs` paints every sprite from SDFs, `Shader2DShowcaseCapture.cs` renders the screenshots
