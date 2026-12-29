@@ -20,6 +20,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Shader2DShowcase.unity
     guid: c75bdada1be3546bf961b812799d5034
+  - enabled: 1
+    path: Assets/Scenes/VfxBeyond.unity
+    guid: 21c6ce2ce0cb84c74856ecaf83ef3030
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

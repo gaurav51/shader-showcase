@@ -93,6 +93,26 @@ Outer ring:
 
 Shared shader techniques: soft particles from scene depth, premultiplied alpha with an additive/alpha blend control, packed custom vertex streams (age, random), a lit PBR arena floor with travelling groove pulses, and a realtime box-projected reflection probe so the floor mirrors the effects.
 
+## Beyond scene
+
+Six cosmic effects floating in open space. Each is one object with one material (the shattered reality uses two), so it can be copied into any URP scene and scaled.
+
+| | | |
+|---|---|---|
+| ![Supernova](Screenshots/beyond-supernova.png) | ![Shattered reality](Screenshots/beyond-shattered-reality.png) | ![Tesseract](Screenshots/beyond-tesseract.png) |
+| ![Wormhole](Screenshots/beyond-wormhole.png) | ![Star dragon](Screenshots/beyond-star-dragon.png) | ![Strange attractors](Screenshots/beyond-strange-attractors.png) |
+
+**Open it:** open `Assets/Scenes/VfxBeyond.unity` → press Play. Same controls as above. Rebuild it with **Tools ▸ VFX Showcase ▸ Build Beyond Scene**.
+
+- **Supernova:** a star swells, collapses and detonates into a ray-marched remnant whose noise expands with the blast, with two racing shock rings; loops every 18 s
+- **Shattered reality:** a Voronoi-fractured pane that is invisible until it cracks, bursts to show another universe through the hole, then runs backwards and heals
+- **Tesseract:** a hypercube rotated in 4D and projected to 3D; edge glow from exact ray/segment distances, faces shaded as thin film
+- **Wormhole:** light traced through an Ellis wormhole, so you see a whole other sky inside the sphere and your own bent around it
+- **Star dragon:** 180,000 particles placed on the GPU from their index alone, swimming after a pearl
+- **Strange attractors:** 120,000 streaks riding the real orbits of the Aizawa, Halvorsen, Lorenz and Thomas systems, morphing from one to the next
+
+The effects need the URP depth and opaque textures switched on (they are in `PC_RPAsset`).
+
 ## 2D shaders scene
 
 An orthographic gallery wall of thirty 2D shaders: ten sprite effects, ten procedural FX panels and ten whole-panel scenes. Every effect reacts to the pointer (hover and click), every sprite is painted in code by the builder (no imported art), and the shaders are unlit, premultiplied-alpha and untagged so they work on a `SpriteRenderer` or a quad with both the Universal and the 2D renderer.
@@ -172,6 +192,7 @@ Whole-panel scenes:
 - `Assets/VfxShowcase/Shaders/`: VFX particle and environment shaders (shared helpers in `VfxCommon.hlsl`)
 - `Assets/VfxShowcase/Scripts/`: galaxy simulation, light/material pulse, lightning (arcs and storm bolts), shield-hit and teleport helpers
 - `Assets/VfxShowcase/Editor/VfxShowcaseBuilder.cs` (+ `VfxShowcaseBuilder.Outer.cs` for the outer ring): builds the VFX scene and every particle system procedurally
+- `Assets/VfxShowcase/Editor/VfxShowcaseBuilder.Beyond.cs`: builds the Beyond scene, its fractured mesh and its screenshots (shaders are `Beyond*.shader`, shared helpers in `BeyondCommon.hlsl`)
 - `Assets/VfxShowcase/Generated/`: meshes, materials, post-processing profile and particle light prefab produced by the builder
 - `Assets/Shader2DShowcase/Shaders/`: the 2D shaders (shared helpers in `Shader2DCommon.hlsl`: pointer uniforms, SDFs, noise, Voronoi, Bayer)
 - `Assets/Shader2DShowcase/Scripts/`: orthographic gallery camera, panel pointer feed (`_Pointer`, `_Click`), HUD and the liquid-orb spring

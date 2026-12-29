@@ -122,7 +122,7 @@ namespace AfterlifeShowcase.EditorTools
             Debug.Log($"[Afterlife] Captured screenshots to {Path.GetFullPath(OutDir)}");
         }
 
-        static Texture2D Render(Camera cam, int w, int h)
+        public static Texture2D Render(Camera cam, int w, int h)
         {
             var rt = new RenderTexture(w, h, 24, GraphicsFormat.R8G8B8A8_SRGB) { antiAliasing = 1 };
             var prev = cam.targetTexture;
@@ -141,7 +141,7 @@ namespace AfterlifeShowcase.EditorTools
             return tex;
         }
 
-        static string Slug(string s)
+        public static string Slug(string s)
         {
             var chars = s.ToLowerInvariant().Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray();
             var slug = new string(chars);

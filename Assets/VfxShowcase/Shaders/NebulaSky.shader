@@ -15,6 +15,7 @@ Shader "VfxShowcase/NebulaSky"
         _BandTilt ("Band Normal", Vector) = (0.35, 0.8, 0.45, 0)
         _StarDensity ("Star Density", Range(0, 1)) = 0.6
         _StarBrightness ("Star Brightness", Float) = 3
+        _Ground ("Dark Below Horizon", Range(0, 1)) = 1
     }
 
     SubShader
@@ -39,6 +40,7 @@ Shader "VfxShowcase/NebulaSky"
                 float4 _BandTilt;
                 float _StarDensity;
                 float _StarBrightness;
+                float _Ground;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; };
@@ -73,7 +75,7 @@ Shader "VfxShowcase/NebulaSky"
             half4 frag(Varyings i) : SV_Target
             {
                 float3 dir = normalize(i.dir);
-                float up = dir.y;
+                float up = lerp(abs(dir.y), dir.y, _Ground);
 
                 float3 col = lerp(_HorizonColor.rgb, _TopColor.rgb, smoothstep(-0.05, 0.55, up));
                 col += _HorizonColor.rgb * 0.6 * exp(-abs(up) * 9.0);
@@ -94,7 +96,7 @@ Shader "VfxShowcase/NebulaSky"
                 // Stars, denser inside the band.
                 float dens = _StarDensity * (0.35 + band * 0.65);
                 float3 stars = Stars(dir, 140.0, dens * 0.5, 0.0) + Stars(dir, 300.0, dens * 0.6, 17.0) * 0.6 + Stars(dir, 60.0, dens * 0.12, 41.0) * 1.8;
-                col += stars * _StarBrightness * (1.0 - dust * 0.7) * smoothstep(-0.02, 0.12, up);
+                col += stars * _StarBrightness * (1.0 - dust * 0.7) * lerp(1.0, smoothstep(-0.02, 0.12, up), _Ground);
 
                 // Below the horizon: dark.
                 col = lerp(col, _HorizonColor.rgb * 0.25, smoothstep(0.0, -0.15, up));
